@@ -91,8 +91,16 @@ class Model():
         Raises:
             RuntimeError: If a second-order analysis does not converge, or the
                 loads are most likely at or above the second-order limit load.
-            ValueError: If a second-order analysis finds that the elastic
-                stiffness is singular.
+            ValueError: If the structure is unstable: the elastic stiffness
+                is singular, for example at a node whose rotation no member
+                resists, or at a node that no member connects, or too
+                ill-conditioned to solve. Also if the stiffness of a member
+                or a load is not finite.
+
+        Warns:
+            LinAlgWarning: If the elastic stiffness is so ill-conditioned
+                that the results may not be accurate, for example because a
+                submember is very short.
         """
         self._prepare()
         results = self.solver.solve(
@@ -123,7 +131,15 @@ class Model():
         Raises:
             ValueError: If the applied loads put no member in compression, if
                 every member in compression is restrained against bending and
-                twisting, or if the elastic stiffness is singular.
+                twisting, if the structure is unstable or its stiffness too
+                ill-conditioned to solve, or if the stiffness of a member or
+                a load is not finite.
+            RuntimeError: If the sparse eigensolver does not converge on a
+                model too large for the dense one.
+
+        Warns:
+            LinAlgWarning: If the elastic stiffness is so ill-conditioned
+                that the first-order analysis may not be accurate.
         """
         self._prepare()
         return self.solver.critical_load_factor(
