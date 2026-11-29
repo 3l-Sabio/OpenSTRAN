@@ -48,7 +48,7 @@ What is measured
 * **Free DoF**: the degrees of freedom left after restraints, which is the size of the system that is solved. Every node has six degrees of freedom, and a plane model restrains three of them at every node.
 * **Build**: the time to create the nodes, members and loads. The section is looked up in the database once beforehand, outside the timing.
 * **Solve**: the time for ``model.solve()`` on a freshly built model. This includes meshing the members, assembling and solving the linear system, and finding the maximum member forces.
-* **Solver**: the part of the solve spent in ``model.solver.solve``, with its share of the solve in brackets. This is assembling the stiffness matrix, solving for displacements, recovering reactions and member forces, and collecting them into the results, which includes finding the maximum member forces. The rest of the solve is meshing the members.
+* **Solver**: the part of the solve spent in ``model.solver.solve``, with its share of the solve in brackets. This is assembling the stiffness matrix, checking that the structure is stable, solving for displacements, recovering reactions and member forces, and collecting them into the results, which includes finding the maximum member forces. The rest of the solve is meshing the members.
 * **Peak memory**: the most memory the process used by the time the model was built and solved, including Python and the libraries it imported, measured in a separate process for each model.
 
 Times are the best of several rounds, on one BLAS thread. Garbage collection is turned off while a build is timed, and the model of the previous round is collected before each timed solve. Before a model is timed it is solved once and checked for the right answers: the vertical reactions must sum to the applied gravity load, and the maximum deflection and moment must match expected values. For the beam these are the closed-form values; for the frames they are the values the dense solver gave at commit dec90cb.
@@ -56,11 +56,11 @@ Times are the best of several rounds, on one BLAS thread. Garbage collection is 
 Baseline results
 ----------------
 
-These figures are from one machine, with the dense stiffness matrix and dense solve. They are a reference for before and after comparisons, not a statement of how fast OpenSTRAN is in general. The list and the table are the output of ``report.py``, whose library commit is the last commit that changed ``src/``.
+These figures are from one machine, with the sparse stiffness matrix and sparse factorization. They are a reference for before and after comparisons, not a statement of how fast OpenSTRAN is in general. The list and the table are the output of ``report.py``, whose library commit is the last commit that changed ``src/``.
 
-* **Run on**: 2026-11-23
-* **Library commit**: d141b0a
-* **Python**: 3.14.10, numpy 2.5.3, scipy 1.18.1
+* **Run on**: 2026-11-29
+* **Library commit**: 2968a4e
+* **Python**: 3.15.2, numpy 2.5.5, scipy 1.18.1
 * **CPU**: Intel(R) Core(TM) i5-8400 CPU @ 2.80GHz, 6 logical CPUs, 1 BLAS thread
 * **System**: Linux 6.18.33.1-microsoft-standard-WSL2
 
@@ -77,39 +77,39 @@ These figures are from one machine, with the dense stiffness matrix and dense so
    * - Simply supported beam, mesh 50
      - 51
      - 298
-     - 0.020
-     - 13.2
-     - 5.3 (40%)
-     - 64
+     - 0.041
+     - 9.4
+     - 4.7 (50%)
+     - 65
    * - Portal frame, mesh 50
      - 151
      - 447
-     - 0.037
-     - 45.0
-     - 12.3 (27%)
-     - 71
+     - 0.068
+     - 22.7
+     - 8.4 (37%)
+     - 67
    * - 2D frame, 3 bays x 3 stories, mesh 50
      - 1,045
      - 3,123
-     - 0.193
-     - 1,469
-     - 640 (44%)
-     - 594
+     - 0.307
+     - 162
+     - 61.0 (38%)
+     - 81
    * - 2D frame, 10 bays x 10 stories, mesh 4
      - 751
      - 2,220
-     - 3.1
-     - 6,042
-     - 376 (6%)
-     - 335
+     - 2.7
+     - 158
+     - 51.4 (32%)
+     - 78
    * - 3D frame, 2 x 2 bays x 2 stories, mesh 10
      - 405
      - 2,376
-     - 0.441
-     - 903
-     - 300 (33%)
-     - 239
+     - 0.611
+     - 74.6
+     - 29.9 (40%)
+     - 72
 
-Starting Python and importing OpenSTRAN, numpy and scipy takes about 57 MB.
+Starting Python and importing OpenSTRAN, numpy and scipy takes about 61 MB.
 
-The full test suite (11,991 tests, of which 48 are skipped) ran in 42 seconds on the same machine.
+The full test suite (12,015 tests, of which 48 are skipped) ran in 35 seconds on the same machine.
