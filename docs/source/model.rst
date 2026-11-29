@@ -87,7 +87,8 @@ Loads are kept in ``model.loads`` (a :class:`~OpenSTRAN.Loads.Loads`
 object), in the order they were added, and are applied each time the model
 is solved. A load added after a solve therefore counts in the next one, as
 long as it lands on existing nodes: members are meshed at the first solve, so
-a point load at a new location adds a node that no member is connected to.
+a point load at a new location adds a node that no member is connected to,
+and the next solve raises a ``ValueError`` that names the node.
 Adding a load never replaces one: ``model.loads.clear()`` removes every load,
 so that the model can be loaded differently. The nodes that member loads
 created stay in the model.
@@ -113,6 +114,26 @@ Solving and Results
    print(f"Maximum Y deflection: {results.Uy_max:.3f} inches")
 
 ``solve()`` returns the results of the analysis; see `Results`_ below.
+
+Every analysis first checks that the structure is stable. A ``ValueError``
+is raised if the elastic stiffness is singular. The error names a node that
+has no stiffness against some of its unrestrained degrees of freedom, for
+example the rotation of a joint at which every member is released, or a
+node that no member is connected to; otherwise it reports that the
+stiffness is singular or too ill-conditioned to solve. That is a structure
+that is unstable, or one with a very short submember, for example between a
+joint and a point load a few thousandths of an inch from it. A
+stiffness that is ill-conditioned but can still be solved gives a
+``LinAlgWarning`` (from ``scipy.linalg``): the results may then not be
+accurate. Second-order analysis and the critical load factor go on to raise
+the ``ValueError`` when the reciprocal condition number of the stiffness is
+below 1e-18, rather than start from first-order displacements that rounding
+has swamped. A ``ValueError`` is also raised if the stiffness
+of a member or a load is not finite (NaN or infinity). A submember shorter
+than 0.012 in on a member along the global X axis gives this error too: its
+local axes cannot be defined. After such an error, or if the
+analysis is interrupted, the model keeps the results of its previous
+analysis, if any.
 
 Advanced Features
 -----------------
@@ -203,14 +224,9 @@ Example 9.6, modeled with two-element columns and one-element girders, has a
 critical load factor of 2.20, but its P-Delta analysis fails between 2.06
 and 2.07 times the loads.
 
-A ``ValueError`` is raised if the elastic stiffness is singular. The error 
-names a node that has no stiffness against some of its unrestrained degrees
-of freedom, for example the rotation of a joint at which every member is 
-released, or reports that the structure is a unstable. 
-
-If a ``ValueError`` is raised, a first-order analysis still solves such a model
-with a ``LinAlgWarning``. After such an error, or if the analysis is interrupted,
-the model keeps the results of its previous analysis, if any.
+A ``ValueError`` is raised if the structure is unstable, as for a
+first-order analysis (see `Solving and Results`_). After either error the
+model keeps the results of its previous analysis, if any.
 
 Elastic Critical Load
 ^^^^^^^^^^^^^^^^^^^^^
@@ -230,9 +246,9 @@ only reduce axial stiffness and would otherwise give a meaningless factor
 ``EA/|N|`` when no bending or twisting mode is free. Axial forces at the
 level of rounding error are treated as zero. A ``ValueError`` is raised if
 the applied loads put no member in compression, if every member in
-compression is restrained against bending and twisting, or if the elastic
-stiffness is singular, as above. The results of the model are left as they
-were.
+compression is restrained against bending and twisting, or if the structure
+is unstable (see `Solving and Results`_). The results of the model are left
+as they were.
 
 Known Issue: Released Members
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -354,7 +370,6 @@ Limitations
   when the member is released at one end only or carries a distributed
   load (see the known issue above)
 * Neglects shear and torsional deformations
-* No matrix sparseness optimization
 * No unit conversion; inputs are in inches and kips
 
 See Also

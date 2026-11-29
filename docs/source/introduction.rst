@@ -22,7 +22,6 @@ Limitations
 * Elastic analysis only. Second-order analysis keeps the undeformed
   geometry (P-Delta); large displacements are not modeled.
 * Shear and torsional deformations are not considered.
-* Does not take advantage of matrix sparseness or bandedness.
 * Does not convert units. Values must be entered in inches and kips.
 
 In Development
