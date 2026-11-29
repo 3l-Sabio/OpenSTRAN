@@ -22,13 +22,14 @@ def in_plane_stiffness(model: Model, nodes: list[Node]) -> np.ndarray:
 
     Rows and columns are u, v and theta_z for each node, the order the book
     uses for planar frames. Read after ``model.solve()``; the matrix includes
-    the restrained degrees of freedom.
+    the restrained degrees of freedom. The solver keeps it as a sparse
+    matrix.
     """
     kp = model.solver.Kp
     assert kp is not None, "call model.solve() first"
     index = [6 * (node.node_ID - 1) +
              dof for node in nodes for dof in (0, 1, 5)]
-    return kp[np.ix_(index, index)]
+    return kp.toarray()[np.ix_(index, index)]
 
 
 def from_upper_triangle(rows: list[list[float]]) -> np.ndarray:
@@ -130,8 +131,9 @@ class TestExample5_3_PlaneFrameStiffness:
             k, self.BOOK_K_OVER_E, rtol=self.RTOL, atol=self.ATOL)
 
     def test_global_stiffness_matrix_is_symmetric(self):
-        k = self.model.solver.Kp
-        assert k is not None, "call model.solve() first"
+        kp = self.model.solver.Kp
+        assert kp is not None, "call model.solve() first"
+        k = kp.toarray()
         atol = 1e-9 * float(np.abs(k).max())
         np.testing.assert_allclose(k, k.T, rtol=0, atol=atol)
 
