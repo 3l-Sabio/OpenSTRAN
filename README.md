@@ -48,7 +48,6 @@ OpenSTRAN allows for the creation of simple two-dimensional frame elements and c
 ## Limitations
 * Elastic analysis only. Second-order analysis is P-Delta on the undeformed geometry; large displacements are not modeled.
 * Shear and torsional deformations are not considered.
-* Does not take advantage of matrix sparseness or bandedness.
 * Does not convert units. See [Units](#units).
 
 ## Units

@@ -370,13 +370,12 @@ def test_critical_load_of_a_member_loaded_across_its_axis_raises():
         model.critical_load_factor()
 
 
-@pytest.mark.filterwarnings("ignore::scipy.linalg.LinAlgWarning")
-@pytest.mark.parametrize("second_order", [False, True])
-def test_rotation_without_stiffness_raises(second_order: bool):
+@pytest.mark.parametrize(
+    "call", ["solve", "second_order", "critical_load_factor"])
+def test_rotation_without_stiffness_raises(call: str):
     # Both bars are released at both ends and the joint's rotation is left
-    # free, so nothing resists it. The first-order analysis inside each call
-    # still solves, with a warning; the second-order analysis and the
-    # critical load raise.
+    # free, so nothing resists it. Every analysis checks the stiffness
+    # before it solves, so each raises.
     model = Model(plane='xy')
     a = model.nodes.add_node(0, 0, 0)
     b = model.nodes.add_node(L, 0, 0)
@@ -391,15 +390,15 @@ def test_rotation_without_stiffness_raises(second_order: bool):
     b.add_load(-1.0, 'force', 'Y')
 
     with pytest.raises(ValueError, match="Node 2 .* no stiffness against phi_z"):
-        if second_order:
+        if call == "second_order":
             model.solve(second_order=True)
         else:
-            model.critical_load_factor()
+            getattr(model, call)()
 
 
-@pytest.mark.parametrize("second_order", [False, True])
-def test_rotation_without_stiffness_about_an_inclined_axis_raises(
-        second_order: bool):
+@pytest.mark.parametrize(
+    "call", ["solve", "second_order", "critical_load_factor"])
+def test_rotation_without_stiffness_about_an_inclined_axis_raises(call: str):
     # Two inclined bars of a space truss meet at a joint with free
     # rotations. Each resists twisting about its own axis, so every diagonal
     # entry of the joint's stiffness is positive, but nothing resists
@@ -420,15 +419,15 @@ def test_rotation_without_stiffness_about_an_inclined_axis_raises(
     with pytest.raises(ValueError, match=(
             r"Node 1 .* no stiffness against 0.577 phi_x - 0.577 phi_y "
             r"\+ 0.577 phi_z")):
-        if second_order:
+        if call == "second_order":
             model.solve(second_order=True)
         else:
-            model.critical_load_factor()
+            getattr(model, call)()
 
 
-@pytest.mark.filterwarnings("ignore::scipy.linalg.LinAlgWarning")
-@pytest.mark.parametrize("second_order", [False, True])
-def test_instability_raises(second_order: bool):
+@pytest.mark.parametrize(
+    "call", ["solve", "second_order", "critical_load_factor"])
+def test_instability_raises(call: str):
     # A pin-jointed frame of three bars, inclined so that the condensed
     # releases leave a rounding residue, sways freely. Every joint has
     # stiffness of its own, so only the factorization of the whole
@@ -450,10 +449,10 @@ def test_instability_raises(second_order: bool):
     c.add_load(-1.0, 'force', 'Y')
 
     with pytest.raises(ValueError, match="unstable"):
-        if second_order:
+        if call == "second_order":
             model.solve(second_order=True)
         else:
-            model.critical_load_factor()
+            getattr(model, call)()
 
 
 @pytest.mark.parametrize("P", [-50.0, 50.0])
@@ -476,8 +475,13 @@ def test_axial_force_changes_torsional_stiffness(P: float):
         T * L / (G * J + P * (Ixx + Iyy) / A), rel=1e-9)
 
 
-# The 0.02 in submember is stiff enough that the first-order solve warns of
-# ill-conditioning; it is accurate enough for the test.
+# The 0.02 in submember makes the stiffness ill-conditioned (a condition
+# number of about 6e15 in the 1-norm, above the reciprocal of the machine
+# epsilon), so the first-order solve warns of it; it is accurate enough for
+# the test. The structure is stable: in the fill-reducing order of the
+# sparse factorization one pivot falls to 3e-13 of its diagonal entry, below
+# the stability threshold of 1e-12, and the check therefore confirms in the
+# order of the nodes, where it is 5e-11.
 @pytest.mark.filterwarnings("ignore::scipy.linalg.LinAlgWarning")
 @pytest.mark.parametrize("gap", [0.05, 0.02])
 def test_short_submember_converges_to_the_fixed_point(gap: float):
@@ -610,7 +614,7 @@ def test_failed_first_order_solve_keeps_its_error(
     # When the first-order solve fails there are no results, so the model
     # does not look for maxima, and the original error reaches the caller.
     # (It used to be replaced by an IndexError from the empty results.)
-    def fail(self: Solver, K: np.ndarray) -> np.ndarray:
+    def fail(self: Solver, factor: object) -> np.ndarray:
         raise ValueError("first-order failure")
     monkeypatch.setattr(Solver, "_solve_free", fail)
     model, _, _ = cantilever(-0.4 * P_CR, 1.0)

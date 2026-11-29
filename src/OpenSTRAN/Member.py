@@ -16,6 +16,23 @@ from typing import Any
 from dataclasses import dataclass, field, asdict
 
 
+def _on_segment(
+    i: np.ndarray, j: np.ndarray, points: np.ndarray
+) -> np.ndarray:
+    """Which of the points (the rows of an n x 3 array) lie on the segment
+    from i to j: collinear with it, each component of the cross product of
+    the segment and the point's offset from i within COLLINEAR_TOLERANCE,
+    and between its ends, inclusive."""
+    v = j - i
+    L2 = float(np.dot(v, v))
+    if L2 == 0:
+        return np.zeros(len(points), dtype=bool)
+    w = points - i
+    collinear = np.all(np.abs(np.cross(v, w)) <= COLLINEAR_TOLERANCE, axis=1)
+    t = (w @ v)/L2
+    return collinear & (t >= -1e-9) & (t <= 1 + 1e-9)
+
+
 @dataclass(slots=True)
 class Member():
     """Represents a 3D space frame member connecting two nodes.
@@ -134,8 +151,13 @@ class Member():
             from ``node_i`` to ``node_j`` along the dominant global axis, with
             coincident nodes removed.
         """
+        # The test of on_segment, for every node of the model at once. Row k
+        # of the coordinate array is the node with node_ID k + 1.
+        on_axis = _on_segment(self.node_i.coordinates.vector,
+                              self.node_j.coordinates.vector,
+                              self.nodes.coordinate_array())
         nodes_on_axis = [
-            n for n in self.nodes.nodes.values() if self.on_segment(n)]
+            self.nodes.nodes[int(k) + 1] for k in np.flatnonzero(on_axis)]
 
         # Sort along the dominant global axis so submembers connect in order.
         dx = self.node_j.coordinates.x - self.node_i.coordinates.x
@@ -172,20 +194,9 @@ class Member():
             bool: True if ``node_k`` is collinear with and between ``node_i`` and
             ``node_j`` (inclusive), False otherwise.
         """
-        i = self.node_i.coordinates.vector
-        j = self.node_j.coordinates.vector
-        k = node_k.coordinates.vector
-        v = j - i
-        w = k - i
-        L2 = float(np.dot(v, v))
-        if L2 == 0:
-            return False
-        # Collinearity: the cross product of the member vector and (k - i) is ~0.
-        if not np.allclose(np.cross(v, w), 0.0, atol=COLLINEAR_TOLERANCE):
-            return False
-        # Parametric position along the member must fall within [0, 1].
-        t = float(np.dot(w, v)/L2)
-        return -1e-9 <= t <= 1 + 1e-9
+        return bool(_on_segment(self.node_i.coordinates.vector,
+                                self.node_j.coordinates.vector,
+                                node_k.coordinates.vector[None, :])[0])
 
     def _local_axes(self) -> np.ndarray:
         """Return the 3x3 rotation matrix mapping member-local axes to global.
@@ -429,7 +440,8 @@ class Member():
         Raises:
             ValueError: If direction is not one of 'X', 'Y', 'Z', 'x', 'y', 'z'.
         """
-        actions: list[tuple[SubMember, np.ndarray, tuple[float, float], tuple[float, float]]] = []
+        actions: list[tuple[SubMember, np.ndarray,
+                            tuple[float, float], tuple[float, float]]] = []
 
         # Convert the start and end locations to absolute distance
         loc1 = self.length*(loc1/100)
