@@ -188,6 +188,10 @@ each time the model is solved. Directions are global (``'X'``, ``'Y'``,
 raises a ``ValueError``. ``M1.add_point_load(-5.0, 'Y', 50)`` is the same as
 ``model.loads.add_point_load(M1, -5.0, 'Y', 50)``.
 
+Locations are percentages of the member length, from 0 to 100. A load within 0.01% of the
+member length of a node on the member is moved to that node, with a
+``SnapWarning``.
+
 Cross-Section Properties
 ------------------------
 
