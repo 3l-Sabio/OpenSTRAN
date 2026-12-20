@@ -13,6 +13,10 @@ The Model class represents a three-dimensional space frame structural model. It 
 * Solving the structural system
 * Post-processing analysis results
 
+Build a model with its methods: ``model.nodes.add_node``,
+``model.members.add_member``, ``Node.add_load``, ``Member.add_point_load``
+and ``Member.add_distributed_load``. These validate their inputs.
+
 Key Features
 ------------
 
@@ -109,6 +113,13 @@ Loads can also be added to ``model.loads`` directly, with
 node and member methods, after the node or member, and check them in the
 same way. A node or member of another model raises a ``ValueError``.
 
+The methods that build the model check the values they are given, such as
+section properties, mesh sizes, releases, bracing, load magnitudes and
+locations: an unknown or out-of-range value raises a ``ValueError``, and
+text where a number belongs a ``TypeError``, each naming the input, and
+nothing is added. A node's restraint can be assigned or changed in place, so
+each solve first checks that every node's restraint is six 0s and 1s.
+
 Solving and Results
 ^^^^^^^^^^^^^^^^^^^
 
@@ -163,6 +174,8 @@ Models can be constrained to 2D planes for simpler analysis:
 
    # ZX plane
    model_zx = Model(plane='zx')
+
+Any other ``plane`` raises a ``ValueError``.
 
 Member Releases
 ^^^^^^^^^^^^^^^

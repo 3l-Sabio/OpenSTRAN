@@ -59,6 +59,8 @@ name is mapped to an attribute name by replacing spaces with underscores.
 Notes
 -----
 
-- If the queried shape is not found, the underlying query may raise an error.
+- Labels are matched whatever their case (``"w12x14"`` finds ``W12X14``), and
+  ``shape`` keeps the label as the database writes it. An unknown label
+  raises a ``ValueError`` that names the closest labels.
 - Numeric-looking values are converted to ``float``; empty strings become ``None``.
 - The raw property mapping is available as ``_props`` (dict of lists of str).
