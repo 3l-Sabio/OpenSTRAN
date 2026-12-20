@@ -60,8 +60,9 @@ def test_a_stiffness_that_is_not_finite_raises():
     base = model.nodes.add_node(0, 0, 0)
     tip = model.nodes.add_node(L, 0, 0)
     base.restraint = [1, 1, 1, 1, 1, 1]
-    model.members.add_member(
-        base, tip, E=math.nan, A=A, Ixx=I, Iyy=I, J=50.0, mesh=2)
+    member = model.members.add_member(
+        base, tip, E=E, A=A, Ixx=I, Iyy=I, J=50.0, mesh=2)
+    member.E = math.nan
     tip.add_load(-1.0, 'force', 'Y')
 
     with pytest.raises(ValueError, match="stiffness of a member is not finite"):

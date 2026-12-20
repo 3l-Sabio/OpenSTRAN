@@ -1,6 +1,31 @@
 from dataclasses import dataclass, field, asdict
+import difflib
 
 from .Queries import QuerySteelDb
+
+
+def _close_labels(label: str, labels: list[str]) -> list[str]:
+    """Finds and returns up to three labels that are similar to an unknown 
+    label passed by the user. For example, if a user passes W12X15, this
+    function will identify the three most similar shapes with the nearest
+    weight and depth. If there is no such similar shape, the shapes with the
+    most similar strings will instead be returned."""
+    def split(text: str) -> tuple[str, float | None]:
+        head, _, tail = text.upper().rpartition("X")
+        try:
+            return head, float(tail)
+        except ValueError:
+            return head, None
+
+    head, weight = split(label)
+    if head and weight is not None:
+        same = [(abs(w - weight), w, other) for other in labels
+                for h, w in [split(other)] if h == head and w is not None]
+        nearest = sorted(same)[:3]
+        if nearest:
+            return [other for _, _, other in sorted(nearest, key=lambda s: s[1])]
+    upper = {other.upper(): other for other in labels}
+    return [upper[c] for c in difflib.get_close_matches(label.upper(), upper)]
 
 
 @dataclass(slots=True)
@@ -53,6 +78,13 @@ class Shape:
             design-related values returned by the DB.
         _props (dict[str, list[str]]): Raw mapping returned by
             ``QuerySteelDb.get_section_properties``.
+
+    The label is matched case insensitively ("w12x14" finds "W12X14").
+
+    Raises:
+        TypeError: If the label is not a string.
+        ValueError: If the passed label is not in the database. The message
+        names the closest labels.
 
     Examples:
         >>> s = Shape("W12X14")
@@ -150,7 +182,18 @@ class Shape:
     _props: dict[str, list[str]] = field(init=False, repr=False)
 
     def __post_init__(self):
-        props = QuerySteelDb().get_section_properties(self.shape)
+        if not isinstance(self.shape, str):
+            raise TypeError(
+                "A shape label must be a string, such as 'W12X14', not "
+                f"{self.shape!r}.")
+        query = QuerySteelDb()
+        props = query.get_section_properties(self.shape)
+        if 'No Records Found' in props:
+            close = _close_labels(self.shape, query.get_labels())
+            hint = f" Did you mean {', '.join(close)}?" if close else ""
+            raise ValueError(f"Unknown shape {self.shape!r}.{hint}")
+        # The label as the database writes it, whatever its case here.
+        self.shape = props['AISC_Manual_Label'][0]
         # store raw props
         self._props = props
         # map returned column names to single values when appropriate

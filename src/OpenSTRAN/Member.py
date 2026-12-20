@@ -9,6 +9,7 @@ from .Units import (
     LOAD_SNAP_FRACTION,
     VERTICAL_TOLERANCE,
 )
+from .Validation import percentage
 import numpy as np
 
 from typing import Any
@@ -39,6 +40,8 @@ def _on_segment(
 @dataclass(slots=True)
 class Member():
     """Represents a 3D space frame member connecting two nodes.
+
+    Created with ``Members.add_member``, which validates its inputs.
 
     A member is a structural element that connects two nodes and can be
     discretized into submembers for analysis. It supports various boundary
@@ -266,12 +269,10 @@ class Member():
             Node: The node at the location; a mesh node if it was created.
 
         Raises:
+            TypeError: If the location is not a number.
             ValueError: If the location is not between 0 and 100.
         """
-        if not 0 <= location <= 100:
-            raise ValueError(
-                "The location of a node on a member must be between 0 and "
-                f"100 (percent of the member length), not {location}.")
+        location = percentage(location, "The location of a node on a member")
         return self._node_at_fraction(location/100)
 
     def node_near(self, location: float) -> Node | None:
