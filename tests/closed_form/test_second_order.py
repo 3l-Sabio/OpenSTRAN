@@ -485,8 +485,9 @@ def test_axial_force_changes_torsional_stiffness(P: float):
 @pytest.mark.filterwarnings("ignore::scipy.linalg.LinAlgWarning")
 @pytest.mark.parametrize("gap", [0.05, 0.02])
 def test_short_submember_converges_to_the_fixed_point(gap: float):
-    # A point load close to a joint makes a short, stiff submember that moves
-    # almost as a rigid body. In F - Kt U its stiffness leaves rounding error
+    # A loaded node close to a joint makes a short, stiff submember that moves
+    # almost as a rigid body (a point load 0.02 in from the joint would be
+    # moved to it). In F - Kt U its stiffness leaves rounding error
     # far above the tolerance; the unbalanced load is therefore formed from
     # the change in axial forces. (A rounding allowance used in its place
     # stopped the 0.05 in case while the deflection was still 1.2e-3 from
@@ -506,13 +507,14 @@ def test_short_submember_converges_to_the_fixed_point(gap: float):
     model.members.add_member(
         base, top, E=E, A=13.3, Ixx=248.0, Iyy=53.4, G=11200.0, J=1.51,
         mesh=4)
-    beam = model.members.add_member(
+    model.members.add_member(
         top, tip, E=E, A=24.8, Ixx=2850.0, Iyy=106.0, G=11200.0, J=2.81,
         mesh=4)
     top.add_load(-20.0, 'force', 'Y')
     top.add_load(1.0, 'force', 'X')
     top.add_load(0.5, 'force', 'Z')
-    beam.add_point_load(-1.0, 'Y', gap / 240 * 100)
+    near = model.nodes.add_node(gap, 288, 0)
+    near.add_load(-1.0, 'force', 'Y')
     results = model.solve(second_order=True)
 
     submembers = [sub for member in results.members

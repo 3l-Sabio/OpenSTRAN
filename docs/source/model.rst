@@ -93,6 +93,16 @@ Adding a load never replaces one: ``model.loads.clear()`` removes every load,
 so that the model can be loaded differently. The nodes that member loads
 created stay in the model.
 
+A point load, or an end of a distributed load, within 0.01% of the member
+length of a node on the member is moved to that node, with a
+``SnapWarning`` (``from OpenSTRAN import SnapWarning``) that gives the node
+and how far the load moved: a shorter submember could make the stiffness matrix
+too ill-conditioned to solve accurately. The load's record gives the
+location where it is applied. A location outside 0 to 100, a distributed
+load that does not start before it ends, or one whose ends would both move
+to the same node or end up within 0.01% of the member length of each other,
+raises a ``ValueError`` before any node is created.
+
 Loads can also be added to ``model.loads`` directly, with
 ``add_nodal_load(node, ...)``, ``add_point_load(member, ...)`` and
 ``add_distributed_load(member, ...)``. They take the same arguments as the
@@ -121,17 +131,17 @@ has no stiffness against some of its unrestrained degrees of freedom, for
 example the rotation of a joint at which every member is released, or a
 node that no member is connected to; otherwise it reports that the
 stiffness is singular or too ill-conditioned to solve. That is a structure
-that is unstable, or one with a very short submember, for example between a
-joint and a point load a few thousandths of an inch from it. A
+that is unstable, or one with a very short submember, for example between
+two of its nodes a few thousandths of an inch apart (loads are moved to
+nodes that close, as described above). A
 stiffness that is ill-conditioned but can still be solved gives a
 ``LinAlgWarning`` (from ``scipy.linalg``): the results may then not be
 accurate. Second-order analysis and the critical load factor go on to raise
 the ``ValueError`` when the reciprocal condition number of the stiffness is
 below 1e-18, rather than start from first-order displacements that rounding
 has swamped. A ``ValueError`` is also raised if the stiffness
-of a member or a load is not finite (NaN or infinity). A submember shorter
-than 0.012 in on a member along the global X axis gives this error too: its
-local axes cannot be defined. After such an error, or if the
+of a member or a load is not finite (NaN or infinity). After such an error,
+or if the
 analysis is interrupted, the model keeps the results of its previous
 analysis, if any.
 

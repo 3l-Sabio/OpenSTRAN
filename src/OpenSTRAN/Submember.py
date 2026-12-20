@@ -176,13 +176,14 @@ class SubMember():
 
         # Calculate the x, y, and z vector components of the member
         dx = jx - ix
-        # dy = jy - iy (this does not appear to be used)
+        dy = jy - iy
         dz = jz - iz
 
         # Check if the member is oriented vertically and, if so, offset the
         # member nodes by one unit in the negative global x direction to
         # define the local x-y plane.
-        if (abs(dx) < VERTICAL_TOLERANCE and abs(dz) < VERTICAL_TOLERANCE):
+        if (abs(dx) < VERTICAL_TOLERANCE and abs(dz) < VERTICAL_TOLERANCE
+                and abs(dy) > max(abs(dx), abs(dz))):
             i_offset = np.array([ix-1, iy, iz])
             j_offset = np.array([jx-1, jy, jz])
 
