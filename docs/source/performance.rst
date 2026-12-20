@@ -59,7 +59,7 @@ Baseline results
 These figures are from one machine, with the sparse stiffness matrix and sparse factorization. They are a reference for before and after comparisons, not a statement of how fast OpenSTRAN is in general. The list and the table are the output of ``report.py``, whose library commit is the last commit that changed ``src/``.
 
 * **Run on**: 2026-12-20
-* **Library commit**: cbac1e0
+* **Library commit**: 596ab9e
 * **Python**: 3.15.2, numpy 2.5.5, scipy 1.18.1
 * **CPU**: Intel(R) Core(TM) i5-8400 CPU @ 2.80GHz, 6 logical CPUs, 1 BLAS thread
 * **System**: Linux 6.18.33.1-microsoft-standard-WSL2
@@ -77,39 +77,39 @@ These figures are from one machine, with the sparse stiffness matrix and sparse 
    * - Simply supported beam, mesh 50
      - 51
      - 298
-     - 0.142
-     - 9.7
-     - 4.8 (49%)
+     - 0.165
+     - 10.0
+     - 4.8 (48%)
      - 66
    * - Portal frame, mesh 50
      - 151
      - 447
-     - 0.164
-     - 23.3
-     - 8.2 (35%)
+     - 0.223
+     - 24.7
+     - 8.7 (35%)
      - 67
    * - 2D frame, 3 bays x 3 stories, mesh 50
      - 1,045
      - 3,123
-     - 1.1
-     - 169
-     - 62.6 (37%)
+     - 1.4
+     - 170
+     - 59.5 (35%)
      - 81
    * - 2D frame, 10 bays x 10 stories, mesh 4
      - 751
      - 2,220
-     - 12.2
-     - 168
-     - 51.7 (31%)
+     - 15.4
+     - 174
+     - 52.1 (30%)
      - 78
    * - 3D frame, 2 x 2 bays x 2 stories, mesh 10
      - 405
      - 2,376
-     - 2.8
-     - 76.9
-     - 29.4 (38%)
+     - 3.4
+     - 80.5
+     - 30.0 (37%)
      - 72
 
 Starting Python and importing OpenSTRAN, numpy and scipy takes about 61 MB.
 
-The full test suite (12,038 tests, of which 48 are skipped) ran in 34 seconds on the same machine.
+The full test suite (12,154 tests, of which 48 are skipped) ran in 36 seconds on the same machine.
