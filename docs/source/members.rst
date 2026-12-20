@@ -62,7 +62,7 @@ Using Cross-Section Database
 
    # Use standard steel sections
    w_section = Shape("W12X14")    # Wide flange
-   tube_section = Shape("TUB2X2X0.25")  # Tube
+   tube_section = Shape("HSS2X2X1/4")  # Tube
 
    # Add members with shapes
    M1 = members.add_member(N1, N2, shape=w_section)
@@ -207,16 +207,17 @@ The Members class integrates with the cross-section database:
 
    from OpenSTRAN import Shape
 
-   # Available shapes
-   shapes = ["W8X10", "W10X12", "W12X14", "W14X16", "TUB1X1X0.125", "TUB2X2X0.25"]
+   # An unknown label raises a ValueError that names the closest labels
+   shapes = ["W8X10", "W10X12", "W12X14", "W14X22", "HSS2X2X1/4", "W12X15"]
 
    for shape_name in shapes:
        try:
            shape = Shape(shape_name)
-           M = members.add_member(N1, N2, shape=shape)
-           print(f"Added {shape_name}: A={shape.A:.2f} in²")
-       except:
-           print(f"Shape {shape_name} not found")
+       except ValueError as error:
+           print(error)  # Unknown shape 'W12X15'. Did you mean W12X14, W12X16, W12X19?
+           continue
+       M = members.add_member(N1, N2, shape=shape)
+       print(f"Added {shape.shape}: A={shape.A:.2f} in²")
 
 Performance Considerations
 --------------------------
