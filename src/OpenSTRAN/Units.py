@@ -13,8 +13,8 @@ The reference units match the shape database:
 
 Load locations along a member are given as a percentage of its length.
 
-The constants below are the only values in the library that depend on the
-unit of length. They are sized for inches.
+The constants below, except ``LOAD_SNAP_FRACTION``, are the only values in
+the library that depend on the unit of length. They are sized for inches.
 """
 
 # Nodes closer together than this, along every axis, are the same node.
@@ -28,9 +28,10 @@ COLLINEAR_TOLERANCE: float = 1.44e-4  # in^2
 # global Z is treated as vertical.
 VERTICAL_TOLERANCE: float = 0.012  # in
 
-# A submember that a distributed load overlaps by less than this is treated as
-# unloaded.
-LOAD_OVERLAP_TOLERANCE: float = 1.2e-8  # in
+# A load placed within this fraction of a member's length of a node on the
+# member is moved to that node, and the mesh leaves out its own nodes that
+# close to another.
+LOAD_SNAP_FRACTION: float = 1e-4
 
 # Spacing of the brace points assumed for continuous bracing.
 CONTINUOUS_BRACE_SPACING: float = 12.0  # in (1-foot)

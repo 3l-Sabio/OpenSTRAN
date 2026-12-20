@@ -478,8 +478,8 @@ class Solver():
         for load in loads.distributed:
             for submbr, actions, w_major, w_minor in \
                     load.member.distributed_load_actions(
-                        load.w1, load.w2, load.direction, load.loc1,
-                        load.loc2):
+                        load.w1, load.w2, load.direction, load.node1,
+                        load.node2):
                 f_global = submbr.rotation_matrix @ actions
                 i = _first_dof(submbr.node_i)
                 j = _first_dof(submbr.node_j)
