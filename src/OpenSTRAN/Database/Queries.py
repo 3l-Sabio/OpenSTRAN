@@ -169,20 +169,31 @@ class QuerySteelDb():
         identified by its AISC manual label.
 
         Args:
-            shape (str): The AISC manual label of the steel section (e.g., 'W12x22').
+            shape (str): The AISC manual label of the steel section (e.g.,
+                'W12X22'), case insensitive.
 
         Returns:
             dict[str, list[str]]: Dictionary mapping property names to [value, unit]
-            pairs for the specified shape.
+            pairs for the specified shape, or ``{'No Records Found': ...}``.
         """
         self.connect()
         # Query for all properties of a specific steel section (returns all columns)
-        query = """SELECT * FROM {Table} WHERE AISC_Manual_Label = ?""".format(
+        query = """SELECT * FROM {Table} WHERE AISC_Manual_Label = ? COLLATE NOCASE""".format(
             Table=self.table)
         self.cursor.execute(query, (shape,))
         records = self.cursor.fetchall()
         self.disconnect()
-        return (self.return_records(records, 'get_section_properties'))
+        # No row gives the 'No Records Found' mapping.
+        return (self.return_records(records or None, 'get_section_properties'))
+
+    def get_labels(self) -> list[str]:
+        """Every AISC manual label in the database."""
+        self.connect()
+        self.cursor.execute(
+            f"SELECT AISC_Manual_Label FROM {self.table}")
+        records = self.cursor.fetchall()
+        self.disconnect()
+        return [record[0] for record in records]
 
     def get_shapes(self, shape_type: str, shape_substring: str) -> dict[str, list[str]]:
         """Retrieve steel shapes matching a specified type and name pattern.

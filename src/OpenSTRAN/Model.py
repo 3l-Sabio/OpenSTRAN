@@ -4,6 +4,7 @@ from .Nodes import Nodes
 from .Members import Members
 from .Results import Results
 from .Solver import Solver
+from .Validation import boolean, choice, positive, whole
 
 
 class Model():
@@ -44,7 +45,12 @@ class Model():
         Args:
             plane (str | None, optional): Plane constraint for 2D models ('xy', 'yz',
                 or 'zx'). Defaults to None for 3D models.
+
+        Raises:
+            TypeError: If plane is not a string or None.
+            ValueError: If plane is not one of those above.
         """
+        choice(plane, "plane", (None, *PLANE_RESTRAINTS))
         self.nodes = Nodes(plane)
         self.members = Members(self.nodes)
         self.solver = Solver()
@@ -91,17 +97,24 @@ class Model():
         Raises:
             RuntimeError: If a second-order analysis does not converge, or the
                 loads are most likely at or above the second-order limit load.
+            TypeError: If second_order is not True or False (or 1 or 0),
+                tolerance not a number or max_iterations not a whole number.
             ValueError: If the structure is unstable: the elastic stiffness
                 is singular, for example at a node whose rotation no member
                 resists, or at a node that no member connects, or too
                 ill-conditioned to solve. Also if the stiffness of a member
-                or a load is not finite.
+                or a load is not finite, a node's restraint is not six 0s
+                and 1s, tolerance is not positive, or max_iterations is less
+                than 1.
 
         Warns:
             LinAlgWarning: If the elastic stiffness is so ill-conditioned
                 that the results may not be accurate, for example because a
                 submember is very short.
         """
+        second_order = boolean(second_order, "second_order")
+        tolerance = positive(tolerance, "tolerance")
+        max_iterations = whole(max_iterations, "max_iterations", 1)
         self._prepare()
         results = self.solver.solve(
             self.nodes, self.members, self.loads,
@@ -132,8 +145,9 @@ class Model():
             ValueError: If the applied loads put no member in compression, if
                 every member in compression is restrained against bending and
                 twisting, if the structure is unstable or its stiffness too
-                ill-conditioned to solve, or if the stiffness of a member or
-                a load is not finite.
+                ill-conditioned to solve, if the stiffness of a member or a
+                load is not finite, or if a node's restraint is not six 0s
+                and 1s.
             RuntimeError: If the sparse eigensolver does not converge on a
                 model too large for the dense one.
 
@@ -146,11 +160,13 @@ class Model():
             self.nodes, self.members, self.loads)
 
     def _prepare(self) -> None:
-        """Mesh each member.
+        """Validate every node's restraint, then mesh each member.
 
         Meshing is deferred to this point so that nodes created by loads are
         included in the member mesh.
         """
+        for node in self.nodes.nodes.values():
+            node.checked_restraint()
         for member in self.members.members.values():
             member.prepare()
 

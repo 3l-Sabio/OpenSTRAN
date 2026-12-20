@@ -9,6 +9,7 @@ from .Member import Member
 from .Node import Node
 from .Submember import SubMember
 from .Units import CONTINUOUS_BRACE_SPACING
+from .Validation import choice
 
 
 # End force components of a submember, in local coordinates.
@@ -49,10 +50,6 @@ class NodeResult:
     Rmz: float
 
 
-def _check_axis(axis: str) -> None:
-    if axis not in ('major', 'minor'):
-        raise ValueError(
-            f"axis must be 'major' or 'minor', not {axis!r}.")
 
 
 def _pair(values: Sequence[float]) -> tuple[float, float]:
@@ -131,7 +128,7 @@ class SubMemberResult:
         Raises:
             ValueError: If ``axis`` is not 'major' or 'minor'.
         """
-        _check_axis(axis)
+        choice(axis, "axis", ('major', 'minor'))
         l = self.submember.length
         if axis == 'major':
             m1 = self.forces['major axis moments'][0]
@@ -159,7 +156,7 @@ class SubMemberResult:
         Raises:
             ValueError: If ``axis`` is not 'major' or 'minor'.
         """
-        _check_axis(axis)
+        choice(axis, "axis", ('major', 'minor'))
         l = self.submember.length
         if axis == 'major':
             v1 = self.forces['shear'][0]
