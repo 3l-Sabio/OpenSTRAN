@@ -11,7 +11,7 @@ from scipy.linalg import LinAlgWarning
 from scipy.sparse.linalg import ArpackNoConvergence
 
 import OpenSTRAN.Solver as solver_module
-from OpenSTRAN import Model
+from OpenSTRAN import Model, SnapWarning
 
 L = 120.0     # in
 E = 29000.0   # ksi
@@ -115,13 +115,14 @@ def test_the_sparse_eigensolver_gives_the_same_factor_at_every_call(
 
 
 @pytest.mark.parametrize("mesh", [4, 50])
-def test_a_load_very_close_to_a_joint_is_not_solved_silently(mesh: int):
-    # A point load 0.001 in below the knee of a portal frame makes a
+def test_a_node_very_close_to_a_joint_is_not_solved_silently(mesh: int):
+    # A loaded node 0.001 in below the knee of a portal frame makes a
     # submember so short that the stiffness cannot be solved accurately (a
     # condition number of about 1e19): the sway would come out wrong by up to
     # ten times. Whether the stability check rejects the stiffness or the
     # solve warns of it depends on the order of elimination, and so on the
-    # mesh; it must do one or the other.
+    # mesh; it must do one or the other. (A point load there would be moved
+    # to the knee.)
     H = 240.0
     model = Model(plane='xy')
     a = model.nodes.add_node(0, 0, 0)
@@ -130,12 +131,11 @@ def test_a_load_very_close_to_a_joint_is_not_solved_silently(mesh: int):
     d = model.nodes.add_node(H, 0, 0)
     a.restraint = [1, 1, 1, 1, 1, 1]
     d.restraint = [1, 1, 1, 1, 1, 1]
-    column = model.members.add_member(
-        a, b, E=E, A=A, Ixx=I, Iyy=I, J=50.0, mesh=mesh)
-    for i, j in ((b, c), (d, c)):
+    for i, j in ((a, b), (b, c), (d, c)):
         model.members.add_member(
             i, j, E=E, A=A, Ixx=I, Iyy=I, J=50.0, mesh=mesh)
-    column.add_point_load(1.0, 'X', 100*(H - 0.001)/H)
+    near = model.nodes.add_node(0, H - 0.001, 0)
+    near.add_load(1.0, 'force', 'X')
     c.add_load(-10.0, 'force', 'Y')
 
     with warnings.catch_warnings(record=True) as caught:
@@ -150,7 +150,8 @@ def test_a_load_very_close_to_a_joint_is_not_solved_silently(mesh: int):
 
 
 def test_a_load_close_to_a_joint_solves_without_a_warning():
-    # 0.1 in from the knee the stiffness is well enough conditioned, and the
+    # 0.1 in from the knee (4.2e-4 of the column length) the load stays
+    # where it is put, the stiffness is well enough conditioned, and the
     # sway is within 3e-4 of the sway with the load at the knee.
     H = 240.0
     model = Model(plane='xy')
@@ -165,12 +166,14 @@ def test_a_load_close_to_a_joint_solves_without_a_warning():
     for i, j in ((b, c), (d, c)):
         model.members.add_member(
             i, j, E=E, A=A, Ixx=I, Iyy=I, J=50.0, mesh=50)
-    column.add_point_load(1.0, 'X', 100*(H - 0.1)/H)
-    c.add_load(-10.0, 'force', 'Y')
-
     with warnings.catch_warnings():
         warnings.simplefilter("error", LinAlgWarning)
+        warnings.simplefilter("error", SnapWarning)
+        load = column.add_point_load(1.0, 'X', 100*(H - 0.1)/H)
+        c.add_load(-10.0, 'force', 'Y')
         results = model.solve()
+    assert load.node is not b
+    assert load.node.coordinates.y == pytest.approx(H - 0.1)
     assert results.node(b).Ux == pytest.approx(0.287799, rel=3e-4)
 
 
@@ -229,12 +232,16 @@ def test_the_dense_eigensolver_takes_over_if_arpack_fails(
     assert fallback == dense
 
 
-def test_second_order_and_the_critical_load_refuse_what_cannot_be_solved():
-    # A point load 0.001 in below the knee: the reciprocal condition number
-    # of the stiffness is about 5e-20. The first-order solve warns, as the
-    # dense solver did; second-order analysis would iterate from its
-    # meaningless displacements (to a sway of 0.12 in against about 0.29),
-    # so it raises, as does the critical load factor.
+def test_second_order_and_the_critical_load_refuse_what_cannot_be_solved(
+        monkeypatch: pytest.MonkeyPatch):
+    # A loaded node 0.001 in below the knee. The first-order solve warns, as
+    # the dense solver did; second-order analysis would iterate from its
+    # meaningless displacements, so it raises, as does the critical load
+    # factor. At this conditioning the estimate is itself rounding noise: a
+    # change in the last bit of the node's coordinate moves it between 5e-20
+    # and 1.2e-18 (and the sway between 0.12 and 3.0 in, against about
+    # 0.29). The limit is raised here so that the test does not depend on it.
+    monkeypatch.setattr(solver_module, "_RCOND_LIMIT", 1e-16)
     H = 240.0
     model = Model(plane='xy')
     a = model.nodes.add_node(0, 0, 0)
@@ -243,12 +250,11 @@ def test_second_order_and_the_critical_load_refuse_what_cannot_be_solved():
     d = model.nodes.add_node(H, 0, 0)
     a.restraint = [1, 1, 1, 1, 1, 1]
     d.restraint = [1, 1, 1, 1, 1, 1]
-    column = model.members.add_member(
-        a, b, E=E, A=A, Ixx=I, Iyy=I, J=50.0, mesh=50)
-    for i, j in ((b, c), (d, c)):
+    for i, j in ((a, b), (b, c), (d, c)):
         model.members.add_member(
             i, j, E=E, A=A, Ixx=I, Iyy=I, J=50.0, mesh=50)
-    column.add_point_load(1.0, 'X', 100*(H - 0.001)/H)
+    near = model.nodes.add_node(0, H - 0.001, 0)
+    near.add_load(1.0, 'force', 'X')
     b.add_load(-10.0, 'force', 'Y')
     c.add_load(-10.0, 'force', 'Y')
 
@@ -274,12 +280,11 @@ def test_the_ill_conditioning_warning_names_the_line_that_called_it():
     d = model.nodes.add_node(H, 0, 0)
     a.restraint = [1, 1, 1, 1, 1, 1]
     d.restraint = [1, 1, 1, 1, 1, 1]
-    column = model.members.add_member(
-        a, b, E=E, A=A, Ixx=I, Iyy=I, J=50.0, mesh=50)
-    for i, j in ((b, c), (d, c)):
+    for i, j in ((a, b), (b, c), (d, c)):
         model.members.add_member(
             i, j, E=E, A=A, Ixx=I, Iyy=I, J=50.0, mesh=50)
-    column.add_point_load(1.0, 'X', 100*(H - 0.001)/H)
+    near = model.nodes.add_node(0, H - 0.001, 0)
+    near.add_load(1.0, 'force', 'X')
     c.add_load(-10.0, 'force', 'Y')
 
     with pytest.warns(LinAlgWarning) as through_model:

@@ -6,7 +6,7 @@ from .Coordinates import Coordinate
 from .Loads import DistributedLoad, PointLoad
 from .Units import (
     COLLINEAR_TOLERANCE,
-    LOAD_OVERLAP_TOLERANCE,
+    LOAD_SNAP_FRACTION,
     VERTICAL_TOLERANCE,
 )
 import numpy as np
@@ -28,7 +28,10 @@ def _on_segment(
     if L2 == 0:
         return np.zeros(len(points), dtype=bool)
     w = points - i
-    collinear = np.all(np.abs(np.cross(v, w)) <= COLLINEAR_TOLERANCE, axis=1)
+    x, y, z = w[:, 0], w[:, 1], w[:, 2]
+    collinear = ((np.abs(v[1]*z - v[2]*y) <= COLLINEAR_TOLERANCE)
+                 & (np.abs(v[2]*x - v[0]*z) <= COLLINEAR_TOLERANCE)
+                 & (np.abs(v[0]*y - v[1]*x) <= COLLINEAR_TOLERANCE))
     t = (w @ v)/L2
     return collinear & (t >= -1e-9) & (t <= 1 + 1e-9)
 
@@ -116,12 +119,20 @@ class Member():
         self.submembers: dict[int, SubMember] = {}
         self.count: int = 0
 
-        # Create the uniform subdivision nodes along the member span.
+        # Create the uniform subdivision nodes along the member span, except
+        # within LOAD_SNAP_FRACTION of a node already on the member.
+        rows, existing = self._axis_positions()
+        first_new = self.nodes.count
         for k in range(1, self.mesh):
-            self._node_at_fraction(k/self.mesh)
+            if np.min(np.abs(existing - k/self.mesh)) > LOAD_SNAP_FRACTION:
+                self._node_at_fraction(k/self.mesh)
+        created = np.arange(first_new, self.nodes.count)
+        created = created[_on_segment(
+            self.node_i.coordinates.vector, self.node_j.coordinates.vector,
+            self.nodes.coordinate_array()[created])]
 
         # Collect and order every node lying on the member axis.
-        mesh_nodes = self._axis_nodes()
+        mesh_nodes = self._axis_nodes(np.concatenate([rows, created]))
 
         # Connect consecutive nodes, applying the member end releases only to
         # the first and last submembers.
@@ -143,21 +154,19 @@ class Member():
                 self.J
             )
 
-    def _axis_nodes(self) -> list[Node]:
+    def _axis_nodes(self, rows: np.ndarray) -> list[Node]:
         """Return the nodes lying on the member axis, ordered without duplicates.
+
+        Args:
+            rows: The rows of the coordinate array of the nodes on the
+                member, in node_ID order.
 
         Returns:
             list[Node]: Nodes on the member (including its end nodes) ordered
             from ``node_i`` to ``node_j`` along the dominant global axis, with
             coincident nodes removed.
         """
-        # The test of on_segment, for every node of the model at once. Row k
-        # of the coordinate array is the node with node_ID k + 1.
-        on_axis = _on_segment(self.node_i.coordinates.vector,
-                              self.node_j.coordinates.vector,
-                              self.nodes.coordinate_array())
-        nodes_on_axis = [
-            self.nodes.nodes[int(k) + 1] for k in np.flatnonzero(on_axis)]
+        nodes_on_axis = [self.nodes.nodes[int(k) + 1] for k in rows]
 
         # Sort along the dominant global axis so submembers connect in order.
         dx = self.node_j.coordinates.x - self.node_i.coordinates.x
@@ -183,6 +192,16 @@ class Member():
                 seen.add(coord)
                 unique.append(node)
         return unique
+
+    def _axis_positions(self) -> tuple[np.ndarray, np.ndarray]:
+        """The rows of the coordinate array of the nodes on the member, and
+        their positions along it as fractions of the length."""
+        i = self.node_i.coordinates.vector
+        j = self.node_j.coordinates.vector
+        v = j - i
+        points = self.nodes.coordinate_array()
+        rows = np.flatnonzero(_on_segment(i, j, points))
+        return rows, (points[rows] - i) @ v/float(np.dot(v, v))
 
     def on_segment(self, node_k: Node) -> bool:
         """Check whether a node lies on the segment between the member end nodes.
@@ -211,10 +230,12 @@ class Member():
         i = self.node_i.coordinates
         j = self.node_j.coordinates
         dx = j.x - i.x
+        dy = j.y - i.y
         dz = j.z - i.z
         # Offset to define the local x-y plane; vertical members are
         # special-cased.
-        if abs(dx) < VERTICAL_TOLERANCE and abs(dz) < VERTICAL_TOLERANCE:
+        if (abs(dx) < VERTICAL_TOLERANCE and abs(dz) < VERTICAL_TOLERANCE
+                and abs(dy) > max(abs(dx), abs(dz))):
             i_offset = np.array([i.x-1, i.y, i.z])
             j_offset = np.array([j.x-1, j.y, j.z])
         else:
@@ -243,8 +264,34 @@ class Member():
 
         Returns:
             Node: The node at the location; a mesh node if it was created.
+
+        Raises:
+            ValueError: If the location is not between 0 and 100.
         """
+        if not 0 <= location <= 100:
+            raise ValueError(
+                "The location of a node on a member must be between 0 and "
+                f"100 (percent of the member length), not {location}.")
         return self._node_at_fraction(location/100)
+
+    def node_near(self, location: float) -> Node | None:
+        """The node on the member nearest a location along the span (a
+        percentage), if it is within ``LOAD_SNAP_FRACTION`` of the length
+        of it; otherwise None. Nothing is created."""
+        rows, positions = self._axis_positions()
+        gaps = np.abs(positions - location/100)
+        nearest = int(np.argmin(gaps))
+        if gaps[nearest] > LOAD_SNAP_FRACTION:
+            return None
+        return self.nodes.nodes[int(rows[nearest]) + 1]
+
+    def location_of(self, node: Node) -> float:
+        """The position of a node on the member along its span, as a
+        percentage."""
+        i = self.node_i.coordinates.vector
+        v = self.node_j.coordinates.vector - i
+        return float(100*np.dot(node.coordinates.vector - i, v)
+                     / np.dot(v, v))
 
     def _node_at_fraction(self, frac: float) -> Node:
         """The node at a fraction (0 to 1) of the span, created as a mesh
@@ -352,7 +399,12 @@ class Member():
             PointLoad: The load as recorded.
 
         Raises:
-            ValueError: If direction is not one of 'X', 'Y', 'Z', 'x', 'y', 'z'.
+            ValueError: If direction is not one of 'X', 'Y', 'Z', 'x', 'y',
+                'z', or the location is not between 0 and 100.
+
+        Warns:
+            SnapWarning: If the load is moved to a node within
+                ``LOAD_SNAP_FRACTION`` of the member length.
         """
         return self.nodes.loads.add_point_load(self, mag, direction, location)
 
@@ -406,17 +458,26 @@ class Member():
             DistributedLoad: The load as recorded.
 
         Raises:
-            ValueError: If direction is not one of 'X', 'Y', 'Z', 'x', 'y', 'z'.
+            ValueError: If direction is not one of 'X', 'Y', 'Z', 'x', 'y',
+                'z', the locations are not in order between 0 and 100, or
+                both ends would move to the same node or end up within
+                ``LOAD_SNAP_FRACTION`` of the member length of each other.
+
+        Warns:
+            SnapWarning: For each end moved to a node within
+                ``LOAD_SNAP_FRACTION`` of the member length.
         """
         return self.nodes.loads.add_distributed_load(
             self, Mag1, Mag2, direction, loc1, loc2)
 
     def distributed_load_actions(
-        self, Mag1: float, Mag2: float, direction: str, loc1: float, loc2: float
+        self, Mag1: float, Mag2: float, direction: str, node1: Node,
+        node2: Node
     ) -> list[tuple[SubMember, np.ndarray, tuple[float, float], tuple[float, float]]]:
         """Equivalent nodal actions of a trapezoidal load on the submembers.
 
         Called by the solver at each solve, after the member has been meshed.
+        The load covers the submembers from ``node1`` to ``node2``.
 
         Args:
             Mag1 (float): Start magnitude of the distributed load in kips per
@@ -425,10 +486,9 @@ class Member():
                 inch.
             direction (str): Load direction - global ('X', 'Y', 'Z') or local
                 ('x', 'y', 'z').
-            loc1 (float): Start location of load along member span as percentage
-                (0-100%).
-            loc2 (float): End location of load along member span as percentage
-                (0-100%).
+            node1 (Node): The node at the start of the load.
+            node2 (Node): The node at the end of the load, farther from
+                ``node_i``.
 
         Returns:
             list: For each submember the load lands on, a tuple of the
@@ -438,74 +498,45 @@ class Member():
             kips per inch, in the major (local y) and minor (local z) planes.
 
         Raises:
-            ValueError: If direction is not one of 'X', 'Y', 'Z', 'x', 'y', 'z'.
+            ValueError: If direction is not one of 'X', 'Y', 'Z', 'x', 'y',
+                'z', or a node at an end of the load is not on the mesh.
         """
         actions: list[tuple[SubMember, np.ndarray,
                             tuple[float, float], tuple[float, float]]] = []
 
-        # Convert the start and end locations to absolute distance
-        loc1 = self.length*(loc1/100)
-        loc2 = self.length*(loc2/100)
+        subs = list(self.submembers.values())
+        starts = [k for k, s in enumerate(subs) if s.node_i is node1]
+        ends = [k for k, s in enumerate(subs) if s.node_j is node2]
+        if not starts or not ends or starts[0] > ends[0]:
+            node = node1 if not starts else node2
+            c = node.coordinates
+            raise ValueError(
+                f"Node {node.node_ID} at ({c.x:g}, {c.y:g}, {c.z:g}), an end "
+                "of a distributed load, is not on the mesh of the member "
+                f"from node {self.node_i.node_ID} to node "
+                f"{self.node_j.node_ID}: the member was meshed at the first "
+                "solve, before the load was added.")
+        loaded = subs[starts[0]:ends[0] + 1]
 
-        # Calculate the slope of the trapezoidal load
-        m = (Mag2-Mag1)/(loc2-loc1)
+        # The slope of the trapezoidal load along the loaded length.
+        m = (Mag2 - Mag1)/sum(s.length for s in loaded)
 
-        # Instantiate a variable to measure distance along the member
-        l1 = 0
+        # Distance along the load from its start.
+        l1 = 0.0
 
-        # A submember that the load barely overlaps is treated as unloaded.
-        tolerance = LOAD_OVERLAP_TOLERANCE
-
-        # Iterate through the member's submembers
-        for _, submbr in self.submembers.items():
-            # Calculate the end location of the current submember
-            l2 = l1+submbr.length
+        for submbr in loaded:
+            l2 = l1 + submbr.length
 
             # Rotation matrix for the current submember.
             local_to_global = submbr.rotation_matrix[0:3, 0:3]
 
-            if l2 <= loc1 + tolerance or l1 >= loc2 - tolerance:
-                # The load does not land on the current submember
-                # Continue to the next iteration
-                l1 = l2
-                continue
-
-            elif l1 <= loc1 and l2 >= loc2:
-                # The load is located entirely on the current submember
-                w1 = Mag1
-                w2 = Mag2
-                l = submbr.length
-                a = loc1 - l1
-                lw = loc2 - loc1
-                b = l2 - loc2
-
-            elif l1 <= loc1 and l2 <= loc2:
-                # The load begins on the current submember
-                w1 = Mag1
-                w2 = m*(l2-loc1)+Mag1
-                l = submbr.length
-                a = loc1 - l1
-                lw = l2 - loc1
-                b = 0
-
-            elif l1 >= loc1 and l2 >= loc2:
-                # The load ends on the current submember
-                w1 = m*(l1-loc1)+Mag1
-                w2 = Mag2
-                l = submbr.length
-                a = 0
-                lw = loc2 - l1
-                b = l2 - loc2
-
-            else:
-                # l1 >= loc1 and l2 <= loc2:
-                # Load continues over the current submember
-                w1 = m*(l1-loc1)+Mag1
-                w2 = m*(l2-loc1)+Mag1
-                l = submbr.length
-                a = 0
-                lw = l2 - l1
-                b = 0
+            # The load covers the whole submember.
+            w1 = m*l1 + Mag1
+            w2 = Mag2 if submbr is loaded[-1] else m*l2 + Mag1
+            l = submbr.length
+            a = 0
+            lw = l
+            b = 0
 
             # Initialize a global force vector
             if direction == 'X':

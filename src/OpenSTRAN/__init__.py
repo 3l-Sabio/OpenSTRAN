@@ -18,5 +18,6 @@ except PackageNotFoundError:
 
 from .Model import Model
 from .Database.Shape import Shape
+from .Loads import SnapWarning
 
-__all__ = ["Model", "Shape"]
+__all__ = ["Model", "Shape", "SnapWarning"]

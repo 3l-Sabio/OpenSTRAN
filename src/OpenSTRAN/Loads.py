@@ -1,12 +1,24 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
+import os
 from typing import TYPE_CHECKING
+import warnings
+
+from .Units import LOAD_SNAP_FRACTION, NODE_SNAP_TOLERANCE
 
 if TYPE_CHECKING:
     # Nodes and members add their loads here, so these modules import this
     # one; the names are needed only for the annotations.
     from .Member import Member
     from .Node import Node
+
+# Warnings name the first line outside the package that led to them.
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
+
+
+class SnapWarning(UserWarning):
+    """A load was moved to a node within ``LOAD_SNAP_FRACTION`` of the
+    member length of where it was placed."""
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -34,7 +46,8 @@ class PointLoad:
         magnitude (float): In kips.
         direction (str): Global ('X', 'Y', 'Z') or member local ('x', 'y',
             'z') axis.
-        location (float): Position along the span as a percentage (0-100%).
+        location (float): Position along the span where the load is
+            applied, as a percentage (0-100%).
         node (Node): The node at the location.
     """
     member: Member
@@ -54,8 +67,9 @@ class DistributedLoad:
             kips per inch.
         direction (str): Global ('X', 'Y', 'Z') or member local ('x', 'y',
             'z') axis.
-        loc1, loc2 (float): Start and end of the load along the span, as
-            percentages (0-100%).
+        loc1, loc2 (float): Start and end of the load along the span, where
+            it is applied, as percentages (0-100%).
+        node1, node2 (Node): The nodes at the start and end of the load.
     """
     member: Member
     w1: float
@@ -63,6 +77,8 @@ class DistributedLoad:
     direction: str
     loc1: float
     loc2: float
+    node1: Node
+    node2: Node
 
 
 type Load = NodalLoad | PointLoad | DistributedLoad
@@ -162,7 +178,8 @@ class Loads:
         """Add a concentrated force to a member of the model.
 
         The force is applied to the node at its location, which is created
-        (see ``Member.add_node``) if no node is there.
+        (see ``Member.add_node``) if no node is there. A node within
+        ``LOAD_SNAP_FRACTION`` of the member length takes the load instead.
         ``Member.add_point_load`` calls this method.
 
         Args:
@@ -174,15 +191,23 @@ class Loads:
                 (0-100%).
 
         Returns:
-            PointLoad: The load as recorded.
+            PointLoad: The load as recorded, at the location where it is
+            applied.
 
         Raises:
-            ValueError: If the member is not part of this model, or the
-                direction is not one of those above. No node is created.
+            ValueError: If the member is not part of this model, the
+                direction is not one of those above, or the location is not
+                between 0 and 100. No node is created.
+
+        Warns:
+            SnapWarning: If the load is moved to a nearby node.
         """
         self._check_member_load(member, direction)
-        node = member.add_node(location)
-        load = PointLoad(member, magnitude, direction, location, node)
+        _check_location(location, "The location of a point load")
+        near, applied = _snap(member, location)
+        _warn_if_moved(member, "The point load", location, near, applied)
+        node = near if near is not None else member.add_node(location)
+        load = PointLoad(member, magnitude, direction, applied, node)
         self._loads.append(load)
         return load
 
@@ -200,8 +225,9 @@ class Loads:
 
         Nodes are created at the start and end of the load (see
         ``Member.add_node``) where there are none, so that the mesh has
-        submembers that end there. ``Member.add_distributed_load`` calls this
-        method.
+        submembers that end there. An end within ``LOAD_SNAP_FRACTION`` of
+        the member length of a node is moved to it.
+        ``Member.add_distributed_load`` calls this method.
 
         Args:
             member (Member): A member of this model.
@@ -213,16 +239,47 @@ class Loads:
                 percentages (0-100%).
 
         Returns:
-            DistributedLoad: The load as recorded.
+            DistributedLoad: The load as recorded, between the locations
+            where it is applied.
 
         Raises:
-            ValueError: If the member is not part of this model, or the
-                direction is not one of those above. No node is created.
+            ValueError: If the member is not part of this model, the
+                direction is not one of those above, the locations are not
+                in order between 0 and 100, or both ends would move to the
+                same node or end up within ``LOAD_SNAP_FRACTION`` of the
+                member length of each other. No node is created.
+
+        Warns:
+            SnapWarning: For each end that is moved to a nearby node.
         """
         self._check_member_load(member, direction)
-        member.add_node(loc1)
-        member.add_node(loc2)
-        load = DistributedLoad(member, w1, w2, direction, loc1, loc2)
+        if not 0 <= loc1 < loc2 <= 100:
+            raise ValueError(
+                "A distributed load must start before it ends, between 0 "
+                "and 100 (percent of the member length), not from "
+                f"{loc1} to {loc2}.")
+        near1, applied1 = _snap(member, loc1)
+        near2, applied2 = _snap(member, loc2)
+        fraction = f"{100*LOAD_SNAP_FRACTION:g}% of the member length"
+        if near1 is not None and near1 is near2:
+            raise ValueError(
+                f"Both ends of the distributed load from {loc1:g}% to "
+                f"{loc2:g}% are within {fraction} of node {near1.node_ID}, "
+                "so the load would have no length. Apply a point load "
+                "there instead.")
+        if applied2 - applied1 <= 100*LOAD_SNAP_FRACTION:
+            raise ValueError(
+                f"The distributed load from {loc1:g}% to {loc2:g}% is too "
+                f"short: its ends would be within {fraction} of each other. "
+                "Apply a point load instead.")
+        _warn_if_moved(member, "The start of the distributed load", loc1,
+                       near1, applied1)
+        _warn_if_moved(member, "The end of the distributed load", loc2,
+                       near2, applied2)
+        node1 = near1 if near1 is not None else member.add_node(loc1)
+        node2 = near2 if near2 is not None else member.add_node(loc2)
+        load = DistributedLoad(member, w1, w2, direction, applied1, applied2,
+                               node1, node2)
         self._loads.append(load)
         return load
 
@@ -235,3 +292,45 @@ class Loads:
             raise ValueError(
                 f"Load direction {direction!r} must be global ('X', 'Y', "
                 "'Z') or local ('x', 'y', 'z').")
+
+
+def _check_location(location: float, what: str) -> None:
+    """Raise ValueError unless a location is between 0 and 100 (which
+    also rejects NaN)."""
+    if not 0 <= location <= 100:
+        raise ValueError(
+            f"{what} must be between 0 and 100 (percent of the member "
+            f"length), not {location}.")
+
+
+def _snap(member: Member, location: float) -> tuple[Node | None, float]:
+    """The node within ``LOAD_SNAP_FRACTION`` of the member length of a
+    location, if any, and the location where a load placed there is
+    applied: the node's, if the load moves farther than the node snapping
+    tolerance to reach it."""
+    near = member.node_near(location)
+    if near is None:
+        return None, location
+    applied = member.location_of(near)
+    if abs(applied - location)/100*member.length <= NODE_SNAP_TOLERANCE:
+        return near, location
+    return near, applied
+
+
+def _warn_if_moved(
+    member: Member, what: str, requested: float, node: Node | None,
+    applied: float
+) -> None:
+    """Warn that a load placed at ``requested`` is applied at a nearby
+    node (``_snap``), if it moved."""
+    if node is None or applied == requested:
+        return
+    moved = abs(applied - requested)/100*member.length
+    warnings.warn(
+        f"{what} at {requested:g}% of the member from node "
+        f"{member.node_i.node_ID} to node {member.node_j.node_ID} is applied "
+        f"at node {node.node_ID}, at {applied:g}% ({moved:.3g} in away): a "
+        f"load within {100*LOAD_SNAP_FRACTION:g}% of the member length of a "
+        "node is moved to it, because a shorter submember would make the "
+        "stiffness too ill-conditioned to solve accurately.",
+        SnapWarning, skip_file_prefixes=(_PACKAGE_DIR,))

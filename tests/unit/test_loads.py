@@ -4,10 +4,12 @@ Each test builds its own model, mostly a cantilever along X fixed at the
 origin, in kips and inches.
 """
 import dataclasses
+import math
+import warnings
 
 import pytest
 
-from OpenSTRAN import Model
+from OpenSTRAN import Model, SnapWarning
 from OpenSTRAN.Coordinates import Coordinate
 from OpenSTRAN.Loads import DistributedLoad, Loads, NodalLoad, PointLoad
 from OpenSTRAN.Node import Node
@@ -234,3 +236,207 @@ def test_a_node_outside_a_model_cannot_take_a_load():
     node = Node(Coordinate(0, 0, 0), node_ID=1)
     with pytest.raises(RuntimeError, match='add_node'):
         node.add_load(-P, 'force', 'Y')
+
+
+def test_a_distributed_load_ending_at_a_node_loads_only_what_it_covers():
+    # The load ends 2.4e-6 in past the node at 120 in, within the snapping
+    # tolerance, so it ends at that node. The unloaded submember beyond it
+    # used to record the full intensity: Vy_max was 11.67 kips, not 8.33.
+    model = Model()
+    a = model.nodes.add_node(0, 0, 0)
+    b = model.nodes.add_node(360, 0, 0)
+    a.restraint = [1, 1, 1, 1, 0, 0]
+    b.restraint = [0, 1, 1, 0, 0, 0]
+    model.nodes.add_node(120, 0, 0)
+    beam = model.members.add_member(a, b, E=E, Ixx=I, Iyy=I, mesh=3)
+    w = 1/12
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", SnapWarning)
+        load = beam.add_distributed_load(-w, -w, 'Y', 0, 33.333334)
+    results = model.solve()
+
+    assert load.loc2 == 33.333334   # it moved less than the tolerance
+    assert [v for s in results.member(beam).submembers
+            for v in s.w_major] == pytest.approx([-w, -w, 0, 0, 0, 0])
+    # 10 kips on the first 120 in: reactions of 8.333 and 1.667 kips.
+    Ra, Rb = 10*300/360, 10*60/360
+    assert results.Vy_max == pytest.approx(Ra, rel=1e-9)
+    assert results.member(beam).moment(50) == pytest.approx(-Rb*180, rel=1e-9)
+
+
+def test_a_distributed_load_starting_at_a_node_leaves_the_span_before_it():
+    # The load starts 1.2e-6 in before the node at 120 in. The unloaded
+    # first span used to carry part of it.
+    model = Model()
+    a = model.nodes.add_node(0, 0, 0)
+    b = model.nodes.add_node(360, 0, 0)
+    a.restraint = [1, 1, 1, 1, 0, 0]
+    b.restraint = [0, 1, 1, 0, 0, 0]
+    model.nodes.add_node(120, 0, 0)
+    beam = model.members.add_member(a, b, E=E, Ixx=I, Iyy=I, mesh=3)
+    w = 1/12
+    beam.add_distributed_load(-w, -w, 'Y', 33.333333, 100)
+    results = model.solve()
+
+    assert results.member(beam).submembers[0].w_major == (0.0, 0.0)
+    # 20 kips on the last 240 in: a reaction of 6.667 kips at a.
+    Ra = 20*120/360
+    assert results.member(beam).moment(100/6) == pytest.approx(
+        -Ra*60, rel=1e-9)
+
+
+def test_a_point_load_very_close_to_a_joint_is_moved_to_it():
+    # 0.001 in below the knee (4.2e-6 of the column length), the load would
+    # make a submember too short to solve accurately; it is applied at the
+    # knee instead, with a warning that points at the caller's line.
+    H = 240.0
+    sways = []
+    for moved in (True, False):
+        model = Model(plane='xy')
+        a = model.nodes.add_node(0, 0, 0)
+        b = model.nodes.add_node(0, H, 0)
+        c = model.nodes.add_node(H, H, 0)
+        d = model.nodes.add_node(H, 0, 0)
+        a.restraint = [1, 1, 1, 1, 1, 1]
+        d.restraint = [1, 1, 1, 1, 1, 1]
+        column = model.members.add_member(
+            a, b, E=E, A=10.0, Ixx=I, Iyy=I, J=50.0, mesh=50)
+        for i, j in ((b, c), (d, c)):
+            model.members.add_member(
+                i, j, E=E, A=10.0, Ixx=I, Iyy=I, J=50.0, mesh=50)
+        if moved:
+            with pytest.warns(SnapWarning, match=(
+                    r"The point load at 99\.9996% of the member from node 1 "
+                    r"to node 2 is applied at node 2, at 100% \(0\.001 in "
+                    r"away\)")) as caught:
+                load = column.add_point_load(1.0, 'X', 100*(H - 0.001)/H)
+            assert [w.filename for w in caught] == [__file__]
+            assert load.node is b and load.location == 100
+        else:
+            b.add_load(1.0, 'force', 'X')
+        c.add_load(-10.0, 'force', 'Y')
+        sways.append(model.solve().node(b).Ux)
+
+    moved_sway, knee_sway = sways
+    assert moved_sway == knee_sway
+
+
+def test_a_distributed_load_end_very_close_to_a_node_is_moved_to_it():
+    # The load stops 0.01 in short of the node at midspan (8.3e-5 of the
+    # length), so it ends there.
+    model = Model()
+    base = model.nodes.add_node(0, 0, 0)
+    tip = model.nodes.add_node(L, 0, 0)
+    mid = model.nodes.add_node(L/2, 0, 0)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    member = model.members.add_member(base, tip, E=E, Ixx=I, Iyy=I, mesh=4)
+    with pytest.warns(SnapWarning, match=(
+            r"The end of the distributed load at 49\.9917% .* is applied at "
+            r"node 3, at 50%")):
+        load = member.add_distributed_load(
+            -0.1, -0.1, 'Y', 0, 100*(L/2 - 0.01)/L)
+
+    assert load.node2 is mid and load.loc2 == 50
+    assert model.solve().node(base).Ry == pytest.approx(0.1*L/2, rel=1e-12)
+
+
+def test_the_mesh_leaves_out_its_node_very_close_to_a_load():
+    # A load at 33.333% lands 0.0012 in from the mesh's node at a third of
+    # the 360 in span. The mesh leaves that node out, and the load stays
+    # where it was put; the 0.0012 in submember between them used to give a
+    # stiffness that was not finite.
+    model = Model()
+    a = model.nodes.add_node(0, 0, 0)
+    b = model.nodes.add_node(360, 0, 0)
+    a.restraint = [1, 1, 1, 1, 0, 0]
+    b.restraint = [0, 1, 1, 0, 0, 0]
+    beam = model.members.add_member(a, b, E=E, Ixx=I, Iyy=I, mesh=3)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", SnapWarning)
+        load = beam.add_point_load(-1.0, 'Y', 33.333)
+    results = model.solve()
+
+    lengths = [s.submember.length for s in results.member(beam).submembers]
+    assert len(lengths) == 3 and min(lengths) > 1e-4*360
+    assert load.location == 33.333
+    assert load.node.coordinates.x == pytest.approx(119.9988)
+    assert results.node(a).Ry == pytest.approx(
+        (360 - 119.9988)/360, rel=1e-9)
+
+
+@pytest.mark.parametrize("loc1, loc2", [
+    (60, 40),           # reversed: the load was dropped
+    (50, 50),           # equal: ZeroDivisionError inside solve()
+    (20, 20.005),       # shorter than 0.01% of the length
+    (49.996, 50.004),   # both ends move to the node at midspan
+    (-1, 50),
+    (50, 101),
+    (math.nan, 50),
+])
+def test_distributed_load_ends_out_of_order_or_range_raise_before_any_node(
+        loc1: float, loc2: float):
+    model = Model()
+    base = model.nodes.add_node(0, 0, 0)
+    tip = model.nodes.add_node(L, 0, 0)
+    model.nodes.add_node(L/2, 0, 0)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    member = model.members.add_member(base, tip, E=E, Ixx=I, Iyy=I, mesh=4)
+    count = model.nodes.count
+
+    with pytest.raises(ValueError, match="distributed load"):
+        member.add_distributed_load(-0.1, -0.1, 'Y', loc1, loc2)
+    assert model.nodes.count == count
+    assert len(model.loads) == 0
+
+
+@pytest.mark.parametrize("location", [-1, 101, math.nan])
+def test_a_point_load_outside_the_member_raises_before_any_node(
+        location: float):
+    # A location outside 0-100 used to create a node off the member.
+    model = Model()
+    base = model.nodes.add_node(0, 0, 0)
+    tip = model.nodes.add_node(L, 0, 0)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    member = model.members.add_member(base, tip, E=E, Ixx=I, Iyy=I, mesh=4)
+    count = model.nodes.count
+
+    with pytest.raises(ValueError, match="location of a point load"):
+        member.add_point_load(-P, 'Y', location)
+    assert model.nodes.count == count
+    assert len(model.loads) == 0
+
+
+def test_a_distributed_load_added_after_a_solve_off_the_mesh_raises():
+    # The first solve meshed the member, so the nodes the load creates at 25
+    # and 75% are not on it; the solve raises instead of dropping the load.
+    model = Model()
+    base = model.nodes.add_node(0, 0, 0)
+    tip = model.nodes.add_node(L, 0, 0)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    member = model.members.add_member(base, tip, E=E, Ixx=I, Iyy=I, mesh=2)
+    tip.add_load(-P, 'force', 'Y')
+    first = model.solve()
+    member.add_distributed_load(-0.1, -0.1, 'Y', 25, 75)
+
+    with pytest.raises(ValueError, match=(
+            r"Node 4 at \(30, 0, 0\), an end of a distributed load, is not "
+            r"on the mesh")):
+        model.solve()
+    assert model.results is first
+
+
+def test_a_distributed_load_centred_on_a_node_raises_naming_it():
+    # 0.018% of the length long, but both ends are within 0.01% of the node
+    # at midspan, so the load would have no length.
+    model = Model()
+    base = model.nodes.add_node(0, 0, 0)
+    tip = model.nodes.add_node(L, 0, 0)
+    model.nodes.add_node(L/2, 0, 0)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    member = model.members.add_member(base, tip, E=E, Ixx=I, Iyy=I, mesh=4)
+
+    with pytest.raises(ValueError, match=(
+            r"Both ends of the distributed load from 49\.991% to 50\.009% "
+            r"are within 0\.01% of the member length of node 3")):
+        member.add_distributed_load(-0.1, -0.1, 'Y', 49.991, 50.009)
+    assert model.nodes.count == 3
