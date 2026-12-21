@@ -2,8 +2,10 @@ from .Member import Member
 from .Nodes import Nodes
 from .Node import Node
 from .Database.Shape import Shape
+from .Validation import flags, member_bracing, positive, whole
 
 from dataclasses import dataclass, field, asdict
+import math
 
 from typing import Any
 
@@ -75,24 +77,64 @@ class Members():
         Returns:
             Member: The created Member instance.
 
+        Raises:
+            TypeError: If an argument has the wrong type, for example a shape
+                label string instead of a Shape.
+            ValueError: If a node is not part of this model or both ends are
+                the same node, a section property is not a finite number
+                greater than zero, mesh is less than 1, a release is not six
+                0s and 1s, or bracing is not one of the names above or
+                increasing locations between the member's ends.
+
         Example:
 
             >>> M1 = frame.members.add_member(N1, N2)
             >>> M2 = frame.members.add_member(N2, N3)
         """
-        self.count += 1
+        for end, node in (("node_i", node_i), ("node_j", node_j)):
+            if not isinstance(node, Node):
+                raise TypeError(f"{end} must be a node, not {node!r}.")
+            if self.nodes.nodes.get(node.node_ID) is not node:
+                raise ValueError(
+                    f"{end}, node {node.node_ID}, is not part of this model: "
+                    "add nodes with model.nodes.add_node.")
+        if node_i is node_j:
+            raise ValueError(
+                "A member must connect two different nodes, not node "
+                f"{node_i.node_ID} to itself.")
 
         i_release = [0, 0, 0, 0, 0, 0] if i_release is None \
-            else list(i_release)
+            else flags(i_release, "i_release")
         j_release = [0, 0, 0, 0, 0, 0] if j_release is None \
-            else list(j_release)
+            else flags(j_release, "j_release")
 
-        if isinstance(shape, Shape):
+        if isinstance(shape, str):
+            raise TypeError(
+                f"shape must be a Shape, such as Shape({shape!r}), not a "
+                "string.")
+        if shape is not None and not isinstance(shape, Shape):
+            raise TypeError(f"shape must be a Shape or None, not {shape!r}.")
+        if shape is not None:
+            for column in ("Ix", "Iy", "A", "J"):
+                if getattr(shape, column) is None:
+                    raise ValueError(
+                        f"Shape {shape.shape} has no {column} in the AISC "
+                        "database, so it cannot give a member its section "
+                        "properties.")
             Ixx = shape.Ix
             Iyy = shape.Iy
             A = shape.A
             J = shape.J
 
+        E, G, A = positive(E, "E"), positive(G, "G"), positive(A, "A")
+        Ixx, Iyy = positive(Ixx, "Ixx"), positive(Iyy, "Iyy")
+        J = positive(J, "J")
+        mesh = whole(mesh, "mesh", 1)
+        c_i, c_j = node_i.coordinates, node_j.coordinates
+        bracing = member_bracing(bracing, math.dist(
+            (c_i.x, c_i.y, c_i.z), (c_j.x, c_j.y, c_j.z)))
+
+        self.count += 1
         member = Member(
             self.nodes,
             node_i,

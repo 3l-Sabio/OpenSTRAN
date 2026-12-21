@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import warnings
 
 from .Units import LOAD_SNAP_FRACTION, NODE_SNAP_TOLERANCE
+from .Validation import number, percentage
 
 if TYPE_CHECKING:
     # Nodes and members add their loads here, so these modules import this
@@ -152,8 +153,10 @@ class Loads:
             NodalLoad: The load as recorded.
 
         Raises:
-            ValueError: If the node is not part of this model, or the kind or
-                direction is not one of those above.
+            TypeError: If the magnitude is not a number.
+            ValueError: If the node is not part of this model, the kind or
+                direction is not one of those above, or the magnitude is not
+                finite.
         """
         if node.loads is not self:
             raise ValueError("The node is not part of this model.")
@@ -164,6 +167,7 @@ class Loads:
             raise ValueError(
                 f"Nodal load direction {direction!r} must be a global axis, "
                 "'X', 'Y' or 'Z'.")
+        magnitude = number(magnitude, "The magnitude of a nodal load")
         load = NodalLoad(node, magnitude, kind, direction)
         self._loads.append(load)
         return load
@@ -195,15 +199,18 @@ class Loads:
             applied.
 
         Raises:
+            TypeError: If the magnitude or location is not a number.
             ValueError: If the member is not part of this model, the
-                direction is not one of those above, or the location is not
-                between 0 and 100. No node is created.
+                direction is not one of those above, the magnitude is not
+                finite, or the location is not between 0 and 100. No node is
+                created.
 
         Warns:
             SnapWarning: If the load is moved to a nearby node.
         """
         self._check_member_load(member, direction)
-        _check_location(location, "The location of a point load")
+        magnitude = number(magnitude, "The magnitude of a point load")
+        location = percentage(location, "The location of a point load")
         near, applied = _snap(member, location)
         _warn_if_moved(member, "The point load", location, near, applied)
         node = near if near is not None else member.add_node(location)
@@ -243,16 +250,21 @@ class Loads:
             where it is applied.
 
         Raises:
+            TypeError: If an intensity or location is not a number.
             ValueError: If the member is not part of this model, the
-                direction is not one of those above, the locations are not
-                in order between 0 and 100, or both ends would move to the
-                same node or end up within ``LOAD_SNAP_FRACTION`` of the
-                member length of each other. No node is created.
+                direction is not one of those above, an intensity is not
+                finite, the locations are not in order between 0 and 100, or
+                both ends would move to the same node or end up within
+                ``LOAD_SNAP_FRACTION`` of the member length of each other.
 
         Warns:
             SnapWarning: For each end that is moved to a nearby node.
         """
         self._check_member_load(member, direction)
+        w1 = number(w1, "The start intensity of a distributed load")
+        w2 = number(w2, "The end intensity of a distributed load")
+        loc1 = number(loc1, "The start of a distributed load")
+        loc2 = number(loc2, "The end of a distributed load")
         if not 0 <= loc1 < loc2 <= 100:
             raise ValueError(
                 "A distributed load must start before it ends, between 0 "
@@ -292,15 +304,6 @@ class Loads:
             raise ValueError(
                 f"Load direction {direction!r} must be global ('X', 'Y', "
                 "'Z') or local ('x', 'y', 'z').")
-
-
-def _check_location(location: float, what: str) -> None:
-    """Raise ValueError unless a location is between 0 and 100 (which
-    also rejects NaN)."""
-    if not 0 <= location <= 100:
-        raise ValueError(
-            f"{what} must be between 0 and 100 (percent of the member "
-            f"length), not {location}.")
 
 
 def _snap(member: Member, location: float) -> tuple[Node | None, float]:

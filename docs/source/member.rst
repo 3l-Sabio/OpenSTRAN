@@ -89,6 +89,12 @@ Members are typically created through the :class:`Members` collection:
        J=5.0         # in⁴
    )
 
+``add_member`` raises a ``ValueError`` if a section property is not a
+positive number, ``mesh`` is less than 1, a release is not six 0s and 1s,
+the bracing is not one of its names or increasing locations between the
+member's ends, or both ends are the same node or a node of another model;
+nothing is added. ``shape`` takes a ``Shape``, not a string of the AISC manual label.
+
 Boundary Conditions
 ^^^^^^^^^^^^^^^^^^^
 
@@ -205,7 +211,7 @@ Using the Shape Database
    # Common steel sections
    w14x30 = Shape("W14X30")
    w12x14 = Shape("W12X14")
-   tube = Shape("TUB2X2X0.25")
+   tube = Shape("HSS2X2X1/4")
 
    # Access properties
    print(f"Area: {w14x30.A} in²")

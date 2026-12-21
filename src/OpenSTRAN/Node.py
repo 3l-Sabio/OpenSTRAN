@@ -2,6 +2,7 @@ from dataclasses import dataclass, field, asdict
 
 from .Coordinates import Coordinate
 from .Loads import Loads, NodalLoad
+from .Validation import flags
 
 from typing import Any
 
@@ -17,6 +18,9 @@ PLANE_RESTRAINTS: dict[str, tuple[int, ...]] = {
 @dataclass(slots=True)
 class Node():
     """A class representing a node in the structural analysis model.
+
+    Created with ``Nodes.add_node``, which checks its inputs; the
+    constructor is for the library's own use.
 
     Parameters:
         coordinates (Coordinate): The coordinate object defining the node's position.
@@ -65,23 +69,23 @@ class Node():
                 * Roller in x-direction: [0, 1, 1, 0, 0, 0]
 
         Raises:
-            ValueError: If restraint is not a list of exactly 6 integers, each being 0 or 1.
-        """        # check the user defined list is properly formatted
-        if type(restraint) == list and len(restraint) == 6 and restraint == [n for n in restraint if n in [0, 1]]:
-            # restrain the node
-            self.restraint = restraint
-        else:
-            raise ValueError('{msg1}\n{msg2}\n{msg3}\n{msg4}\n{msg5}\n{msg6}'.format(
-                msg1=str('restraint: "{r}" not recognized.'.format(
-                    r=restraint
-                )
-                ),
-                msg2=str('restraint must be a list of 0s and 1s:'),
-                msg3=str('Degrees of Freedom: [Ux, Uy, Uz, φx, φy, φz]'),
-                msg4=str("Pinned Node: [1,1,1,0,0,0]"),
-                msg5=str("Fixed Node: [1,1,1,1,1,1]"),
-                msg6=str("Roller in the x direction: [0,1,1,0,0,0]")
-            ))
+            TypeError: If restraint is not a list or tuple.
+            ValueError: If restraint is not six 0s and 1s.
+        """
+        self.restraint = flags(
+            restraint, f"The restraint of node {self.node_ID}")
+
+    def checked_restraint(self) -> list[int]:
+        """The restraint as a list, checked to be six 0s and 1s, since it
+        can be assigned or changed in place.
+
+        Raises:
+            TypeError: If the restraint is not a list, tuple or array.
+            ValueError: If it is not six 0s and 1s.
+        """
+        c = self.coordinates
+        return flags(self.restraint, f"The restraint of node {self.node_ID} "
+                     f"at ({c.x:g}, {c.y:g}, {c.z:g})")
 
     def add_load(self, mag: float, lType: str, direction: str) -> NodalLoad:
         """Add a load to the node.

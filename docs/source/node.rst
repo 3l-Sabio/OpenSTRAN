@@ -70,6 +70,8 @@ Applying Boundary Conditions
    # Method 2: Using add_restraint method
    node2.add_restraint([1, 1, 1, 1, 1, 1])  # Fixed: all DOF restrained
 
+A restraint must be six 0s and 1s. ``add_restraint`` validates it.
+
 Common restraint patterns:
 
 * **Pinned support**: ``[1, 1, 1, 0, 0, 0]`` - Fixed in translation, free in rotation
