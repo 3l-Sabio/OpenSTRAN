@@ -450,7 +450,7 @@ def test_a_failed_solve_keeps_the_previous_results():
     # A failed first-order solve keeps second-order results.
     second = model.solve(second_order=True)
     moment = second.member(member).moment(45)
-    tip.add_load(math.nan, 'force', 'Z')
+    base.restraint = [0, 0, 0, 0, 0, 0]   # now a mechanism
     with pytest.raises(ValueError):
         model.solve()
     assert model.results is second

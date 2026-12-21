@@ -445,13 +445,10 @@ class Solver():
 
         # Instantiate a list of the restrained degrees of freedom.
         self.restrainedDoF = []
-        for i, node in enumerate(nodes.nodes.items()):
-            if node[1].restraint == [0, 0, 0, 0, 0, 0]:
-                continue
-            else:
-                for n, DoF in enumerate(node[1].restraint):
-                    if DoF == 1:
-                        self.restrainedDoF.append(i*6 + n)
+        for i, node in enumerate(nodes.nodes.values()):
+            self.restrainedDoF.extend(
+                i*6 + n for n, DoF in enumerate(node.checked_restraint())
+                if DoF == 1)
 
         # Remove duplicates from restrained degrees of freedom.
         self.restrainedDoF = list(dict.fromkeys(self.restrainedDoF))

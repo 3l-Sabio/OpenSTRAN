@@ -7,6 +7,7 @@ from .Coordinates import Coordinate
 from .Loads import Loads
 from .Node import Node
 from .Units import NODE_SNAP_TOLERANCE
+from .Validation import node_coordinates
 
 from typing import Any
 
@@ -16,13 +17,6 @@ from typing import Any
 # than half a cell, so that it looks in at most two cells along each axis.
 _CELL = 4*NODE_SNAP_TOLERANCE
 _REACH = 1.5*NODE_SNAP_TOLERANCE
-
-
-def _check_finite(x: float, y: float, z: float) -> None:
-    """Raise ValueError unless every coordinate is a finite number."""
-    if not (math.isfinite(x) and math.isfinite(y) and math.isfinite(z)):
-        raise ValueError(
-            f"The coordinates of a node must be finite, not ({x}, {y}, {z}).")
 
 
 def _cell(x: float, y: float, z: float) -> tuple[int, int, int]:
@@ -79,7 +73,7 @@ class Nodes():
     def _index(self, node: Node) -> None:
         """Add a node to the grid index and the coordinate array."""
         c = node.coordinates
-        _check_finite(c.x, c.y, c.z)
+        node_coordinates(c.x, c.y, c.z)
         self._cells.setdefault(_cell(c.x, c.y, c.z), []).append(node)
         row = node.node_ID - 1
         while row >= len(self._xyz):
@@ -152,7 +146,7 @@ class Nodes():
         Raises:
             ValueError: If a coordinate is not a finite number.
         """
-        _check_finite(x, y, z)
+        node_coordinates(x, y, z)
         pointError: float = NODE_SNAP_TOLERANCE
 
         # Only the grid cells near the point can hold a match.
