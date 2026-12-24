@@ -24,3 +24,25 @@ jobs:
 
       - name: Check the benchmark models
         run: pytest benchmarks --benchmark-disable
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install the documentation dependencies
+        run: pip install -e ".[docs]"
+
+      # Every warning fails the build, including a cross-reference that does
+      # not resolve, and every example on the pages and in the docstrings
+      # runs and checks what it prints.
+      - name: Build the documentation
+        run: python -m sphinx -b html -n -W --keep-going docs/source docs/build/html
+
+      - name: Run the documentation examples
+        run: python -m sphinx -b doctest -n -W --keep-going docs/source docs/build/doctest

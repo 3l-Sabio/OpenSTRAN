@@ -105,10 +105,12 @@ class Nodes():
 
         Example:
 
-            >>> N1 = frame.nodes.add_node(0, 0, 0)
-            >>> N2 = frame.nodes.add_node(0, 120, 0)
-            >>> N3 = frame.nodes.add_node(120, 120, 0)
-            >>> N4 = frame.nodes.add_node(120, 0, 0)
+            >>> from OpenSTRAN import Model
+            >>> model = Model()
+            >>> N1 = model.nodes.add_node(0, 0, 0)
+            >>> N2 = model.nodes.add_node(0, 120, 0)
+            >>> model.nodes.add_node(0, 120, 0) is N2  # the node already there
+            True
         """
         node: Node | None = self.find_node(x, y, z)
         if node is None:
