@@ -88,8 +88,13 @@ class Members():
 
         Example:
 
-            >>> M1 = frame.members.add_member(N1, N2)
-            >>> M2 = frame.members.add_member(N2, N3)
+            >>> from OpenSTRAN import Model, Shape
+            >>> model = Model()
+            >>> N1 = model.nodes.add_node(0, 0, 0)
+            >>> N2 = model.nodes.add_node(120, 0, 0)
+            >>> M1 = model.members.add_member(N1, N2, shape=Shape("W12X14"))
+            >>> M1.length
+            120.0
         """
         for end, node in (("node_i", node_i), ("node_j", node_j)):
             if not isinstance(node, Node):

@@ -8,7 +8,7 @@ Quick Start Example
 
 The following example demonstrates how to create a simple beam model, apply loads, and solve for deflections and reactions.
 
-.. code-block:: python
+.. testcode::
 
    from OpenSTRAN import Model
    from OpenSTRAN import Shape
@@ -22,8 +22,8 @@ The following example demonstrates how to create a simple beam model, apply load
    # create a node 120 inches (10 feet) away from the origin along the global X axis.
    N2 = model.nodes.add_node(120, 0, 0)  # (X [in], Y [in], Z [in])
 
-   # restrain the nodes from translation, and N1 from twisting about the
-   # beam's axis, which nothing else resists.
+   # restrain the nodes from translation, and N1 from twisting about the beam's
+   # axis, which nothing else resists.
    N1.restraint = [1, 1, 1, 1, 0, 0]  # [Ux, Uy, Uz, φx, φy, φz] -> pinned node
    N2.restraint = [1, 1, 1, 0, 0, 0]  # [Ux, Uy, Uz, φx, φy, φz] -> pinned node
 
@@ -36,8 +36,8 @@ The following example demonstrates how to create a simple beam model, apply load
 
    M1 = model.members.add_member(N1, N2, shape=s)
 
-   # add a load of -1 kip per foot (-1/12 kip per inch) in the global Y
-   # direction along M1's span.
+   # add a load of -1 kip per foot (-1/12 kip per inch) in the global Y direction
+   # along M1's span.
    M1.add_distributed_load(-1/12, -1/12, 'Y', 0, 100)
 
    # solve the model.
@@ -46,10 +46,30 @@ The following example demonstrates how to create a simple beam model, apply load
    # print the nodal reactions to the terminal.
    model.reactions()
 
-   # print the maximum deflection (0.0876 in) and the moment at midspan
-   # (-150 kip-in) to the terminal.
-   print(results.Uy_max)
-   print(results.member(M1).moment(50))
+   # print the maximum deflection and the moment at midspan.
+   print(f"Maximum deflection: {results.Uy_max:.4f} in")
+   print(f"Moment at midspan: {results.member(M1).moment(50):.1f} kip-in")
+
+.. testoutput::
+   :options: +NORMALIZE_WHITESPACE
+
+   Nodal Reactions
+       Node 1:
+           Rx = 0.00 kips
+           Ry = 5.00 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+       Node 2:
+           Rx = 0.00 kips
+           Ry = 5.00 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+   Maximum deflection: 0.0876 in
+   Moment at midspan: -150.0 kip-in
 
 This example creates a 10-foot long beam with pinned supports at both ends, applies a uniform load of 1 kip/ft, and calculates the maximum deflection and the moment at midspan.
 
@@ -58,7 +78,7 @@ Hung Beam Example
 
 The following example demonstrates how to create a hung beam by releasing moments where the hung beam is attached to the cantilevered ends of two simply supported beams.
 
-.. code-block:: python
+.. testcode::
 
    from OpenSTRAN import Model
    from OpenSTRAN import Shape
@@ -113,11 +133,58 @@ The following example demonstrates how to create a hung beam by releasing moment
    # print the nodal reactions to the terminal.
    model.reactions()
 
-   # print the maximum deflection to the terminal.
-   print(results.Uy_max)
+   # print the maximum deflection, and the moment at midspan of the hung
+   # beam, which acts as a simply supported 10-foot beam.
+   print(f"Maximum deflection: {results.Uy_max:.4f} in")
+   print(f"Moment at midspan: {results.member(members[2]).moment(50):.1f} kip-in")
 
-   # print the moment at midspan of the hung beam, which acts as a simply
-   # supported 10-foot beam: -150 kip-in (12.5 kip-ft).
-   print(results.member(members[2]).moment(50))
+.. testoutput::
+   :options: +NORMALIZE_WHITESPACE
+
+   Nodal Reactions
+       Node 1:
+           Rx = 0.00 kips
+           Ry = 4.37 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+       Node 2:
+           Rx = 0.00 kips
+           Ry = 15.63 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+       Node 3:
+           Rx = 0.00 kips
+           Ry = 0.00 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+       Node 4:
+           Rx = 0.00 kips
+           Ry = 0.00 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+       Node 5:
+           Rx = 0.00 kips
+           Ry = 15.63 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+       Node 6:
+           Rx = 0.00 kips
+           Ry = 4.37 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+   Maximum deflection: 0.1934 in
+   Moment at midspan: -150.0 kip-in
 
 This example creates two 15-foot beams, each on two pinned supports 12 feet apart and cantilevering 3 feet towards the other, and a 10-foot hung beam pinned between their cantilevered ends. It applies a uniform load of 1 kip/ft to every member, and calculates the maximum deflection and the moment at midspan of the hung beam.

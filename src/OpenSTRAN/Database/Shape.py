@@ -84,14 +84,14 @@ class Shape:
     Raises:
         TypeError: If the label is not a string.
         ValueError: If the passed label is not in the database. The message
-        names the closest labels.
+            names the closest labels.
 
     Examples:
         >>> s = Shape("W12X14")
         >>> s.W  # weight as a float (if present)
         14.0
-        >>> s._props["W"]  # raw value(s) from the DB
-        ["14.0"]
+        >>> s._props["W"]  # the database value and its unit
+        [14.0, '[lb/ft]']
     """
 
     shape: str

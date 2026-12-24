@@ -10,19 +10,19 @@ Usage
 
 1. Import the class:
 
-   .. code-block:: python
+   .. testcode::
 
       from OpenSTRAN import Shape
 
 2. Create an object with a section designation:
 
-   .. code-block:: python
+   .. testcode::
 
       s = Shape("W12X14")
 
 3. Access common properties:
 
-   .. code-block:: python
+   .. testcode::
 
       weight = s.W
       area = s.A
@@ -32,29 +32,9 @@ Usage
 
 4. Use the generic property dictionary:
 
-   .. code-block:: python
+   .. testcode::
 
       all_props = s.properties()
-
-Attributes
-----------
-
-The class dynamically sets attributes from the database columns. Example attributes
-include:
-
-- ``Type``
-- ``AISC_Manual_Label``
-- ``W`` (weight)
-- ``A`` (cross-sectional area)
-- ``d, bf, tf, tw`` (dimensions)
-- ``Ix, Iy, Iz`` (second moments of area)
-- ``Sx, Sy`` (section modulii)
-- ``Zx, Zy`` (plastic section moduli)
-- ``rx, ry, rz`` (radii of gyration)
-- ``J, Cw`` (torsional/warping constants)
-
-Additional properties are available for many steel sections. Any DB column
-name is mapped to an attribute name by replacing spaces with underscores.
 
 Notes
 -----

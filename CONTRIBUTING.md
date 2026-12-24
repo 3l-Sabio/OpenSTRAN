@@ -144,6 +144,7 @@ Because OpenSTRAN is a solver, a bug report is only actionable when it includes 
 ```bash
 pip install -e ".[docs]"
 cd docs && make html
+make doctest  # runs every example on the pages and in the docstrings
 ```
 
 Output is located in `docs/build/html`.
