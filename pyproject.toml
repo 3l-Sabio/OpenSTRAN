@@ -33,7 +33,6 @@ dev = [
 docs = [
     "sphinx>=7.0",
     "sphinx-rtd-theme>=1.3",
-    "sphinx-autodoc-typehints>=1.25",
 ]
 [project.urls]
 Homepage = "https://github.com/3l-Sabio/OpenSTRAN"

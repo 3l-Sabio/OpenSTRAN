@@ -61,7 +61,7 @@ class QuerySteelDb():
         """Establish a connection to the SQLite database.
 
         Creates a connection object and cursor for executing database queries.
-        The database file is located at the path specified by :attr:`self.path`.
+        The database file is located at the path specified by ``path``.
         """
         # Establish SQLite connection to the database file
         self.connection = sqlite3.connect(self.path)
