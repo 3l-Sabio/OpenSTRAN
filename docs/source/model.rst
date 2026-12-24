@@ -1,7 +1,7 @@
 Model Class
 ===========
 
-The :class:`Model` class is the primary container for a complete structural analysis model in OpenSTRAN. It manages the collection of nodes, members, and provides methods for solving the structural system and post-processing results.
+The :class:`~OpenSTRAN.Model.Model` class is the primary container for a complete structural analysis model in OpenSTRAN. It manages the collection of nodes, members, and provides methods for solving the structural system and post-processing results.
 
 Overview
 --------
@@ -33,7 +33,7 @@ Basic Usage
 Creating a Model
 ^^^^^^^^^^^^^^^^
 
-.. code-block:: python
+.. testcode::
 
    from OpenSTRAN import Model
 
@@ -46,7 +46,7 @@ Creating a Model
 Adding Nodes
 ^^^^^^^^^^^^
 
-.. code-block:: python
+.. testcode::
 
    # Add nodes at specific coordinates (x, y, z in inches)
    N1 = model.nodes.add_node(0, 0, 0)      # Origin
@@ -56,7 +56,7 @@ Adding Nodes
 Applying Boundary Conditions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. code-block:: python
+.. testcode::
 
    # Apply restraints: [Ux, Uy, Uz, Rx, Ry, Rz]
    # 1 = restrained (fixed), 0 = free
@@ -66,7 +66,7 @@ Applying Boundary Conditions
 Adding Members
 ^^^^^^^^^^^^^^
 
-.. code-block:: python
+.. testcode::
 
    from OpenSTRAN import Shape
 
@@ -79,13 +79,19 @@ Adding Members
    # Add member between nodes
    M1 = model.members.add_member(N1, N2, shape=shape)
 
+   # A column from N2 up to N3
+   M2 = model.members.add_member(N2, N3, shape=shape)
+
 Applying Loads
 ^^^^^^^^^^^^^^
 
-.. code-block:: python
+.. testcode::
 
    # Add distributed load (magnitude, direction, start %, end %)
    M1.add_distributed_load(-1/12, -1/12, 'Y', 0, 100)  # 1 kip/ft (1/12 kip/in) downward
+
+   # Add a nodal load: 10 kips down on top of the column
+   N3.add_load(-10.0, 'force', 'Y')
 
 Loads are kept in ``model.loads`` (a :class:`~OpenSTRAN.Loads.Loads`
 object), in the order they were added, and are applied each time the model
@@ -123,7 +129,7 @@ each solve first checks that every node's restraint is six 0s and 1s.
 Solving and Results
 ^^^^^^^^^^^^^^^^^^^
 
-.. code-block:: python
+.. testcode::
 
    # Solve the structural system
    results = model.solve()
@@ -133,6 +139,33 @@ Solving and Results
 
    # Maximum deflection
    print(f"Maximum Y deflection: {results.Uy_max:.3f} inches")
+
+.. testoutput::
+   :options: +NORMALIZE_WHITESPACE
+
+   Nodal Reactions
+       Node 1:
+           Rx = 0.00 kips
+           Ry = 3.75 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+       Node 2:
+           Rx = 0.00 kips
+           Ry = 16.25 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = -150.00 kip-in
+       Node 3:
+           Rx = 0.00 kips
+           Ry = 0.00 kips
+           Rz = 0.00 kips
+           Mx = 0.00 kip-in
+           My = 0.00 kip-in
+           Mz = 0.00 kip-in
+   Maximum Y deflection: 0.036 inches
 
 ``solve()`` returns the results of the analysis; see `Results`_ below.
 
@@ -164,7 +197,7 @@ Plane Constraints
 
 Models can be constrained to 2D planes for simpler analysis:
 
-.. code-block:: python
+.. testcode::
 
    # XY plane (common for building frames)
    model_xy = Model(plane='xy')
@@ -182,7 +215,14 @@ Member Releases
 
 Members can have released connections at either end:
 
-.. code-block:: python
+.. testsetup:: releases
+
+   model = Model()
+   N1 = model.nodes.add_node(0, 0, 0)
+   N2 = model.nodes.add_node(120, 0, 0)
+   N3 = model.nodes.add_node(120, 120, 0)
+
+.. testcode:: releases
 
    # Pinned connection at start node (member moments released about the minor and major axes)
    M1 = model.members.add_member(N1, N2, i_release=[0,0,0,0,1,1])
@@ -195,7 +235,14 @@ Custom Cross-Sections
 
 Use custom material properties instead of standard shapes:
 
-.. code-block:: python
+.. testsetup:: custom
+
+   model = Model()
+   N1 = model.nodes.add_node(0, 0, 0)
+   N2 = model.nodes.add_node(120, 0, 0)
+   N3 = model.nodes.add_node(120, 120, 0)
+
+.. testcode:: custom
 
    # Define custom section properties
    E = 29000    # ksi
@@ -221,7 +268,7 @@ The second-order analysis uses the load control method of McGuire et al.
 held fixed. The iteration stops when the unbalanced load is below ``tolerance``
 times the applied loads.
 
-.. code-block:: python
+.. testcode::
 
    results = model.solve(second_order=True)
 
@@ -230,6 +277,10 @@ times the applied loads.
 
    # Iterations used by the second-order analysis
    print(results.iterations)
+
+.. testoutput::
+
+   2
 
 The results have the same form as those of a first-order analysis, with
 ``results.second_order`` set to ``True``. Member end forces include the
@@ -259,10 +310,14 @@ loads can be multiplied before the structure buckles. It solves the
 eigenproblem ``[Ke + lambda Kg] {d} = 0``, with the geometric stiffness
 ``Kg`` formed from the first-order axial forces:
 
-.. code-block:: python
+.. testcode::
 
    factor = model.critical_load_factor()
    print(f"The structure buckles at {factor:.2f} times the applied loads")
+
+.. testoutput::
+
+   The structure buckles at 1.17 times the applied loads
 
 ``Kg`` here leaves out the axial terms of the geometric stiffness, which
 only reduce axial stiffness and would otherwise give a meaningless factor
@@ -298,7 +353,7 @@ member, for that analysis:
 * If a solve fails or is interrupted, it raises, and ``model.results`` keeps
   the results of the previous analysis (``None`` before the first).
 
-.. code-block:: python
+.. testcode::
 
    first = model.solve()
    second = model.solve(second_order=True)
@@ -306,14 +361,24 @@ member, for that analysis:
    print(first.second_order, second.second_order)  # False True
    print(model.results is second)                  # True
 
+.. testoutput::
+
+   False True
+   True
+
 Nodes
 ^^^^^
 
-.. code-block:: python
+.. testcode::
 
    r = results.node(N1)
    print(f"Uy = {r.Uy:.4f} in, phi_z = {r.phi_z:.5f} rad")
    print(f"Ry = {r.Ry:.2f} kips, Rmz = {r.Rmz:.2f} kip-in")
+
+.. testoutput::
+
+   Uy = 0.0000 in, phi_z = -0.00117 rad
+   Ry = 3.75 kips, Rmz = 0.00 kip-in
 
 Each node result has the translations ``Ux``, ``Uy`` and ``Uz`` (inches),
 the rotations ``phi_x``, ``phi_y`` and ``phi_z`` (radians), and the
@@ -328,19 +393,30 @@ you added and at any mesh node with a support.
 Members
 ^^^^^^^
 
-.. code-block:: python
+.. testcode::
 
    member = results.member(M1)
 
    # Internal forces at a location along the span, in percent
-   print(member.moment(50))           # major-axis moment, kip-in
-   print(member.moment(50, 'minor'))  # minor-axis moment, kip-in
-   print(member.shear(25))            # major-axis shear, kips
+   print(f"{member.moment(50):.2f}")           # major-axis moment, kip-in
+   print(f"{member.moment(50, 'minor'):.2f}")  # minor-axis moment, kip-in
+   print(f"{member.shear(25):.2f}")            # major-axis shear, kips
 
-   # End forces and internal force extrema of each submember
-   for sub in member.submembers:
-       print(sub.forces['axial'])                         # (i end, j end)
-       print(sub.force_extrema()['major axis moments'])   # (largest, smallest)
+   # End forces of a submember, (i end, j end), and its internal force
+   # extrema, (largest, smallest)
+   sub = member.submembers[0]
+   shear_i, shear_j = sub.forces['shear']
+   print(f"{shear_i:.2f}, {shear_j:.2f}")
+   largest, smallest = sub.force_extrema()['major axis moments']
+   print(f"{smallest:.2f}")
+
+.. testoutput::
+
+   -75.00
+   0.00
+   1.25
+   3.75, -3.55
+   -8.76
 
 ``moment()`` and ``shear()`` evaluate the exact internal forces, between mesh
 nodes too. The end forces of a submember are the forces the nodes apply to
@@ -351,7 +427,7 @@ and ``'major axis moments'``.
 The lateral-torsional buckling coefficient of a member comes from the
 moments of the analysis and the member's ``bracing``:
 
-.. code-block:: python
+.. testcode::
 
    cb = results.member(M1).calculate_Cb()
 
@@ -360,11 +436,17 @@ Maxima
 
 The largest absolute values in the model are properties of the results:
 
-.. code-block:: python
+.. testcode::
 
    print(f"Max Y reaction: {results.Ry_max:.2f} kips")
    print(f"Max moment: {results.Mzz_max:.2f} kip-in")
    print(f"Max Y deflection: {results.Uy_max:.3f} inches")
+
+.. testoutput::
+
+   Max Y reaction: 16.25 kips
+   Max moment: 150.00 kip-in
+   Max Y deflection: 0.036 inches
 
 * Reactions: ``Rx_max``, ``Ry_max``, ``Rz_max``, ``Rmx_max``, ``Rmy_max``,
   ``Rmz_max``

@@ -32,6 +32,8 @@ version = '.'.join(release.split('.')[:2])
 extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.autosummary',
+    'sphinx.ext.doctest',
+    'sphinx.ext.intersphinx',
     'sphinx.ext.viewcode',
     'sphinx.ext.napoleon'
 ]
@@ -39,9 +41,49 @@ extensions = [
 templates_path = ['_templates']
 exclude_patterns = []
 
+# Every cross-reference must resolve; CI and Read the Docs fail on warnings.
+nitpicky = True
+
+# ignore unknown type hints
+nitpick_ignore = [('py:class', 'optional')]
+
+# Type hints go in the parameter descriptions: the dataclass signatures are
+# long, and Sphinx cannot cross-reference parts of some annotations there.
+autodoc_typehints = 'description'
+autodoc_typehints_description_target = 'documented'
+
+intersphinx_mapping = {
+    'python': ('https://docs.python.org/3', None),
+    'numpy': ('https://numpy.org/doc/stable', None),
+    'scipy': ('https://docs.scipy.org/doc/scipy', None),
+}
+
+
+# -- Doctest -----------------------------------------------------------------
+# The examples on every page and in the docstrings run with ``make doctest``,
+# with warnings as errors.
+
+doctest_global_setup = '''
+import warnings
+warnings.simplefilter("error")
+from OpenSTRAN import Model, Shape, SnapWarning
+'''
+
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_theme = 'sphinx_rtd_theme'
-html_static_path = ['_static']
+
+
+# The docstrings write NumPy's array type as np.ndarray or ndarray.
+def _numpy_array(app, env, node, contnode):
+    if node.get('reftarget') in ('np.ndarray', 'ndarray'):
+        from sphinx.ext.intersphinx import missing_reference
+        node['reftarget'] = 'numpy.ndarray'
+        return missing_reference(app, env, node, contnode)
+    return None
+
+
+def setup(app):
+    app.connect('missing-reference', _numpy_array, priority=400)
