@@ -29,6 +29,15 @@ classifiers = [
 dev = [
     "pytest>=8",
     "pytest-benchmark>=5",
+    # Pinned, because a new release of a checker can report new errors.
+    # Dependabot proposes the updates.
+    "autopep8==2.3.2",
+    "pyright==1.1.414",
+    "ruff==0.17.8",
+    "scipy-stubs>=1.17.1",
+    # scipy-stubs needs this package, and this release of it installs a NumPy
+    # release candidate.
+    "numpy-typing-compat!=20261209.2.6",
 ]
 docs = [
     "sphinx>=7.0",
@@ -45,3 +54,21 @@ source = "vcs"
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib"]
 testpaths = ["tests"]
+
+# Pylance reads this section too, and it overrides the VS Code settings, so
+# the editor and CI apply the same rules.
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.14"
+typeCheckingMode = "strict"
+# The public methods check the types of their inputs at runtime, for users who
+# do not run a type checker. Strict mode reports those checks as unnecessary.
+reportUnnecessaryIsInstance = false
+
+# Likely bugs only: autopep8 formats the code and Pyright checks the types.
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "W"]
+ignore = [
+    "E741",  # l and I are the usual names of a length and a moment of inertia
+    "B905",  # zip() stops at the shorter list on purpose in places
+]

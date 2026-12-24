@@ -25,6 +25,32 @@ jobs:
       - name: Check the benchmark models
         run: pytest benchmarks --benchmark-disable
 
+  lint:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install development dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Check for likely bugs
+        if: ${{ !cancelled() }}
+        run: ruff check --output-format=github
+
+      - name: Check the formatting
+        if: ${{ !cancelled() }}
+        run: autopep8 --diff --exit-code --recursive src tests benchmarks
+
+      - name: Check the types
+        if: ${{ !cancelled() }}
+        run: pyright
+
   docs:
     runs-on: ubuntu-latest
     steps:
