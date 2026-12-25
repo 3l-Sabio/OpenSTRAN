@@ -59,7 +59,8 @@ class Nodes():
     loads: Loads = field(default_factory=Loads)
     # The nodes in each grid cell, for find_node.
     _cells: dict[tuple[int, int, int], list[Node]] = field(
-        default_factory=dict, init=False, repr=False, compare=False)
+        default_factory=dict[tuple[int, int, int], list[Node]],
+        init=False, repr=False, compare=False)
     # The coordinates of the nodes in node_ID order.
     _xyz: np.ndarray = field(
         default_factory=lambda: np.zeros((16, 3)), init=False, repr=False,

@@ -495,8 +495,8 @@ class SubMember():
         """Change in the local tangent stiffness between two axial forces.
 
         Returns ``tangent_stiffness(Fx2_from) - tangent_stiffness(Fx2_to)``.
-        Without end releases (pins), the difference is 
-        ``kg(Fx2_from - Fx2_to)``. With end releases, the difference is 
+        Without end releases (pins), the difference is
+        ``kg(Fx2_from - Fx2_to)``. With end releases, the difference is
         ``T_from^T kg(Fx2_from - Fx2_to) T_to``, with ``T = I - M`` formed from
         each uncondensed tangent stiffness (see ``_release_map``).
 

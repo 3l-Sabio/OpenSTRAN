@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from OpenSTRAN import Model
-from OpenSTRAN.Node import Node
+from OpenSTRAN.Results import NodeResult
 
 
 # Worked examples from Chapter 13 of W. McGuire, R. H. Gallagher and
@@ -62,10 +62,10 @@ class TestExample13_11_SymmetricGableFrame:
     # Antisymmetric part: u_b, v_b, theta_b, u_c, theta_c.
     BOOK_ANTISYMMETRIC = [7.085, 0.0093, -0.7403e-3, 7.093, 0.3680e-3]
 
-    # The joints of each load case's model, by name; filled in by
-    # setup_models.
-    symmetric: dict[str, Node]
-    antisymmetric: dict[str, Node]
+    # The results at the joints of each load case's model, by name; filled
+    # in by setup_models.
+    symmetric: dict[str, NodeResult]
+    antisymmetric: dict[str, NodeResult]
 
     @pytest.fixture(autouse=True, scope="class")
     @classmethod

@@ -5,7 +5,7 @@ from .Queries import QuerySteelDb
 
 
 def _close_labels(label: str, labels: list[str]) -> list[str]:
-    """Finds and returns up to three labels that are similar to an unknown 
+    """Finds and returns up to three labels that are similar to an unknown
     label passed by the user. For example, if a user passes W12X15, this
     function will identify the three most similar shapes with the nearest
     weight and depth. If there is no such similar shape, the shapes with the

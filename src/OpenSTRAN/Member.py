@@ -2,7 +2,6 @@ from .Nodes import Nodes
 from .Node import Node
 from .Submember import SubMember
 from .Database.Shape import Shape
-from .Coordinates import Coordinate
 from .Loads import DistributedLoad, PointLoad
 from .Units import (
     COLLINEAR_TOLERANCE,
@@ -176,18 +175,18 @@ class Member():
         dy = self.node_j.coordinates.y - self.node_i.coordinates.y
         dz = self.node_j.coordinates.z - self.node_i.coordinates.z
         if abs(dx) >= abs(dy) and abs(dx) >= abs(dz):
-            def key(n): return n.coordinates.x
+            def key(n: Node) -> float: return n.coordinates.x
             reverse = dx < 0
         elif abs(dy) >= abs(dz):
-            def key(n): return n.coordinates.y
+            def key(n: Node) -> float: return n.coordinates.y
             reverse = dy < 0
         else:
-            def key(n): return n.coordinates.z
+            def key(n: Node) -> float: return n.coordinates.z
             reverse = dz < 0
         nodes_on_axis.sort(key=key, reverse=reverse)
 
         # Remove coincident nodes (e.g. a load landing on a uniform mesh node).
-        seen: set = set()
+        seen: set[tuple[float, ...]] = set()
         unique: list[Node] = []
         for node in nodes_on_axis:
             coord = tuple(np.round(node.coordinates.vector, 6))
@@ -248,9 +247,9 @@ class Member():
         local_x_unit = (j.vector - i.vector)/self.length
         node_k = i_offset + 0.5*(j_offset - i_offset)
         vector_in_plane = node_k - i.vector
-        local_y_vector = vector_in_plane - \
+        local_y_vector: np.ndarray = vector_in_plane - \
             np.dot(vector_in_plane, local_x_unit)*local_x_unit
-        local_y_unit = local_y_vector/np.linalg.norm(local_y_vector)
+        local_y_unit = local_y_vector/float(np.linalg.norm(local_y_vector))
         local_z_unit = np.cross(local_x_unit, local_y_unit)
         return np.array([local_x_unit, local_y_unit, local_z_unit]).T
 
