@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from .Member import Member
 from .Nodes import Nodes
 from .Node import Node
@@ -35,8 +37,8 @@ class Members():
         self,
         node_i: Node,
         node_j: Node,
-        i_release: list[int] | None = None,
-        j_release: list[int] | None = None,
+        i_release: Sequence[int] | None = None,
+        j_release: Sequence[int] | None = None,
         E: float = 29000.0,
         Ixx: float = 88.6,
         Iyy: float = 2.36,
@@ -44,7 +46,7 @@ class Members():
         G: float = 12000.0,
         J: float = 0.0704,
         mesh: int = 50,
-        bracing: str | list[float] = "continuous",
+        bracing: str | Sequence[float] = "continuous",
         shape: Shape | None = None,
     ) -> Member:
         """Add a member to the model.

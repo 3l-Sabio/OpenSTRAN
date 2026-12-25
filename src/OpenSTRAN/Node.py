@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field, asdict
 
 from .Coordinates import Coordinate
@@ -56,7 +57,7 @@ class Node():
         """
         return asdict(self)
 
-    def add_restraint(self, restraint: list[int]) -> None:
+    def add_restraint(self, restraint: Sequence[int]) -> None:
         """Add restraint to the nodal degrees of freedom.
 
         Args:

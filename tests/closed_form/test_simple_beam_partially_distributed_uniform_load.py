@@ -18,11 +18,11 @@ MOVING_LOADS = [
 def max_deflection(w: float, L: float, a: float, b: float, E: float, I: float) -> float:
     """Max deflection (in) of a simple beam under a partial uniform load.
 
-    w in kip/in, 
-    L in inches, 
-    a = load start as % of span, and 
+    w in kip/in,
+    L in inches,
+    a = load start as % of span, and
     b = load length as % of span,
-    E in ksi, 
+    E in ksi,
     I in in^4.
     """
     a = L * a / 100

@@ -6,11 +6,11 @@ class QuerySteelDb():
     """
     Database query interface for AISC Steel Section Database (V15).
 
-    This class provides methods to query and retrieve steel section properties from the 
-    AISC Steel Section Database (V15). It manages database connections and formats 
+    This class provides methods to query and retrieve steel section properties from the
+    AISC Steel Section Database (V15). It manages database connections and formats
     section property data.
 
-    The database contains comprehensive steel section data including geometric and 
+    The database contains comprehensive steel section data including geometric and
     structural properties for various steel shapes (W-shapes, channels, angles, etc.).
 
     Parameters:
@@ -27,7 +27,7 @@ class QuerySteelDb():
         Initialize the QuerySteelDb instance.
 
         Sets up the database table name, property headers, units for each property,
-        and constructs the path to the SQLite database file located in the same 
+        and constructs the path to the SQLite database file located in the same
         directory as this module.
         """
         # Database table name containing AISC steel section data
@@ -82,8 +82,8 @@ class QuerySteelDb():
     def format_records(self, records: list[tuple[str]], query: str) -> dict[str, list[str]]:
         """Format database records into a standardized dictionary structure.
 
-        Converts raw database records into a dictionary mapping property names to 
-        `[value, unit]` pairs. Handles special formatting for type and label queries 
+        Converts raw database records into a dictionary mapping property names to
+        `[value, unit]` pairs. Handles special formatting for type and label queries
         versus detailed property queries.
 
         Args:
@@ -113,7 +113,7 @@ class QuerySteelDb():
         Returns:
             dict[str, list[str]]: Formatted dictionary with property data or "No Records Found" message.
         """        # Return a placeholder message if no records were found in the database
-        if records == None:
+        if records is None:
             val: str = 'No Records Found'
             return ({val: [val, val]})
         # Otherwise, format and return the retrieved records

@@ -50,8 +50,6 @@ class NodeResult:
     Rmz: float
 
 
-
-
 def _pair(values: Sequence[float]) -> tuple[float, float]:
     i, j = values
     return float(i), float(j)
@@ -403,7 +401,7 @@ class MemberResult:
         elif member.bracing == 'midspan':
             bracePoints = discretize(member.length, 2)
         else:
-            if type(member.bracing) == list:
+            if isinstance(member.bracing, list):
                 pass
             else:
                 raise ValueError(

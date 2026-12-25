@@ -11,6 +11,7 @@ import sys
 import warnings
 
 import numpy as np
+from numpy.typing import NDArray
 from scipy.linalg import eigh, LinAlgError, LinAlgWarning
 from scipy.sparse import coo_array, csc_array, csr_array
 from scipy.sparse.linalg import (
@@ -224,7 +225,7 @@ class Solver():
         A second-order analysis starts from the first-order solution.
         Equilibrium is formulated on the undeformed geometry (a P-Delta
         analysis), and each iteration solves ``[Ke + Kg(N)] {U} = {F}`` with
-        the axial forces N of the previous iteration. 
+        the axial forces N of the previous iteration.
 
         The second-order analysis uses the load control method of McGuire et al.
         (Equations 12.11 and 12.16, as a single load increment) with the
@@ -669,10 +670,11 @@ class Solver():
                     "not connected to any member. Connect it to a member or "
                     "restrain it.")
             node_dofs = np.flatnonzero(is_free[position])
+            at_dofs = np.ix_(node_dofs, node_dofs)
+            block: NDArray[np.float64] = blocks[position][at_dofs]
+            reference_block: NDArray[np.float64] = reference[position][at_dofs]
             try:
-                values, vectors = eigh(
-                    blocks[position][np.ix_(node_dofs, node_dofs)],
-                    reference[position][np.ix_(node_dofs, node_dofs)])
+                values, vectors = eigh(block, reference_block)
             except LinAlgError:
                 # A member without torsional or bending stiffness: leave it
                 # to the test of the whole structure below.

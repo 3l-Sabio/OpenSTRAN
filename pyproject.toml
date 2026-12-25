@@ -64,6 +64,8 @@ typeCheckingMode = "strict"
 # The public methods check the types of their inputs at runtime, for users who
 # do not run a type checker. Strict mode reports those checks as unnecessary.
 reportUnnecessaryIsInstance = false
+# A, E, G and J are section properties, not constants.
+reportConstantRedefinition = false
 
 # Likely bugs only: autopep8 formats the code and Pyright checks the types.
 [tool.ruff.lint]
