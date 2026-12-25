@@ -68,13 +68,13 @@ class Members():
             G (float, optional): Shear modulus in ksi. Defaults to 12000.0.
             J (float, optional): Polar moment of inertia in in^4. Defaults to
                 0.0704.
-            mesh (int, optional): Number of discretizations per member. Defaults
-                to 50.
+            mesh (int, optional): Number of discretizations per member.
+                Defaults to 50.
             bracing (str | list[float], optional): Bracing type (e.g.,
                 "continuous") or a list of brace locations along the span in
                 inches. Defaults to "continuous".
-            shape (Shape | None, optional): Shape class with section properties.
-                Defaults to None.
+            shape (Shape | None, optional): Shape class with section
+                properties. Defaults to None.
 
         Returns:
             Member: The created Member instance.

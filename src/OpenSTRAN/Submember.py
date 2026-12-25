@@ -15,7 +15,8 @@ class SubMember():
     """A 3D space-frame submember between mesh nodes.
 
     A discretized sub-element between two mesh nodes containing geometry,
-    section properties, and methods to build local and geometric stiffness matrices.
+    section properties, and methods to build local and geometric stiffness
+    matrices.
 
     Parameters:
         node_i (Node): Start node of the submember.
@@ -29,8 +30,10 @@ class SubMember():
         G (float): Shear modulus.
         J (float): Polar moment of inertia.
         length (float): Submember length in inches (computed).
-        rotation_matrix (np.ndarray): Rotation matrix from local to global coordinates.
-        transformation_matrix (np.ndarray): Transformation matrix for coordinate conversion.
+        rotation_matrix (np.ndarray): Rotation matrix from local to global
+            coordinates.
+        transformation_matrix (np.ndarray): Transformation matrix for
+            coordinate conversion.
         Kl_unreleased (np.ndarray): Local elastic stiffness matrix before the
             end releases are condensed.
         Kl (np.ndarray): Local stiffness matrix.
@@ -54,11 +57,12 @@ class SubMember():
     def properties(self) -> dict[str, Any]:
         """Return all submember properties as a dictionary.
 
-        Converts the dataclass instance into a dictionary representation containing
-        all field names and their current values.
+        Converts the dataclass instance into a dictionary representation
+        containing all field names and their current values.
 
         Returns:
-            dict[str, Any]: Dictionary containing all member attributes and their values.
+            dict[str, Any]: Dictionary containing all member attributes and
+            their values.
         """
         return asdict(self)
 
@@ -164,7 +168,8 @@ class SubMember():
             node_j (Node): End node.
 
         Returns:
-            np.ndarray: Transformation matrix mapping local DOFs to global DOFs.
+            np.ndarray: Transformation matrix mapping local DOFs to global
+            DOFs.
         """
         # assign nodal coordinates to a local variable for readability
         ix = node_i.coordinates.x
@@ -231,7 +236,10 @@ class SubMember():
 
         return (transformation_matrix)
 
-    def build_stiffness_matrix(self, E: float, Izz: float, Iyy: float, A: float, G: float, J: float, l: float) -> np.ndarray:
+    def build_stiffness_matrix(
+        self, E: float, Izz: float, Iyy: float, A: float, G: float, J: float,
+        l: float
+    ) -> np.ndarray:
         l = float(l)
         # beam element (fixed at i and j nodes)
         return np.array(
