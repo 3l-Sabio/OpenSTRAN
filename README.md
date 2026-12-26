@@ -18,7 +18,7 @@ $ pip install OpenSTRAN
 
 ## Requirements
 
-* Python 3.14 or higher
+* Python 3.15 or higher
 
 ## Dependencies
 

@@ -4,7 +4,7 @@ All contributions are welcome and done on a voluntary basis. If you are interest
 
 ## Requirements
 
-* Python 3.14 or higher
+* Python 3.15 or higher
 * Docker
 
 ## Getting set up
