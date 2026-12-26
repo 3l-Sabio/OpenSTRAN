@@ -63,14 +63,12 @@ The same command runs in CI on every push and pull request via
 ## Checking the code
 
 ```bash
-ruff check                                                    # likely bugs
+ruff check                                                    # likely bugs, long lines
 autopep8 --diff --exit-code --recursive src tests benchmarks  # PEP 8 formatting
 pyright                                                       # types in src/
 ```
 
-The same commands run in the `lint` job in CI. To fix the formatting, replace `--diff --exit-code` with `--in-place`. Ruff and Pyright are configured in `pyproject.toml`. Pylance, the type checker in VS Code, is built on Pyright and reads the same settings.
-
-The `lint` job only reports for now, because the existing findings are not fixed yet. Please do not add new ones.
+The same commands run in the `lint` job in CI, which must pass. To fix the formatting, replace `--diff --exit-code` with `--in-place`. Lines are limited to 79 columns; autopep8 does not wrap docstrings and comments. Ruff and Pyright are configured in `pyproject.toml`. Pylance, the type checker in VS Code, is built on Pyright and reads the same settings.
 
 ## Running benchmarks
 

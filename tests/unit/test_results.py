@@ -294,7 +294,8 @@ def test_results_are_read_only():
     direct = SubMemberResult(
         submember=sub.submember,
         displacements=list(sub.displacements),  # type: ignore[arg-type]
-        forces={key: list(value) for key, value in sub.forces.items()},  # type: ignore[misc]
+        forces={  # type: ignore[misc]
+            key: list(value) for key, value in sub.forces.items()},
         w_major=[0.0, 0.0],  # type: ignore[arg-type]
         w_minor=[0.0, 0.0],  # type: ignore[arg-type]
         second_order_axial=0.0)

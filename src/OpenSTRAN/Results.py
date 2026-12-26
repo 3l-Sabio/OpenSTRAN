@@ -50,8 +50,6 @@ class NodeResult:
     Rmz: float
 
 
-
-
 def _pair(values: Sequence[float]) -> tuple[float, float]:
     i, j = values
     return float(i), float(j)
@@ -335,13 +333,15 @@ class MemberResult:
         member, from the major-axis moments of this analysis.
 
         Computes Cb based on moment variation along unbraced spans using the
-        standard AISC formula: Cb = 12.5*Mmax / (2.5*Mmax + 3*Ma + 4*Mb + 3*Mc).
+        standard AISC formula:
+        Cb = 12.5*Mmax / (2.5*Mmax + 3*Ma + 4*Mb + 3*Mc).
         The calculation accounts for lateral bracing locations and interpolates
         moments at quarter-span points. The result is limited to a maximum of
         3.0.
 
         Returns:
-            float: The lateral-torsional buckling coefficient, limited to 3.0 maximum.
+            float: The lateral-torsional buckling coefficient, limited to 3.0
+            maximum.
 
         Raises:
             ValueError: If the member's bracing is not 'continuous',
@@ -361,7 +361,8 @@ class MemberResult:
 
             Returns:
                 list[float]: List of discretized locations.
-            """            # Returns an n-sized array of locations along the member span
+            """
+            # Returns an n-sized array of locations along the member span
             locations: list[float] = []
             for i in range(n-1):
                 i += 1
@@ -369,7 +370,8 @@ class MemberResult:
             return (locations)
 
         def braceCoordinates(bracePoint: float) -> tuple[float, float, float]:
-            """Calculate the global coordinates of a brace point along the member.
+            """Calculate the global coordinates of a brace point along the
+            member.
 
             Args:
                 bracePoint (float): Distance along member span.
@@ -403,11 +405,12 @@ class MemberResult:
         elif member.bracing == 'midspan':
             bracePoints = discretize(member.length, 2)
         else:
-            if type(member.bracing) == list:
+            if isinstance(member.bracing, list):
                 pass
             else:
                 raise ValueError(
-                    "Must be 'quarter','third','midspan' or an array of locations"
+                    "Must be 'quarter','third','midspan' or an array of "
+                    "locations"
                 )
             bracePoints = member.bracing
 

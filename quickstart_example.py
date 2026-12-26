@@ -7,7 +7,8 @@ model = Model()
 # create a node located at the origin
 N1 = model.nodes.add_node(0, 0, 0)  # (X [in], Y [in], Z [in])
 
-# create a node 120 inches (10 feet) away from the origin along the global X axis.
+# create a node 120 inches (10 feet) away from the origin along the global X
+# axis.
 N2 = model.nodes.add_node(120, 0, 0)  # (X [in], Y [in], Z [in])
 
 # restrain the nodes from translation, and N1 from twisting about the beam's

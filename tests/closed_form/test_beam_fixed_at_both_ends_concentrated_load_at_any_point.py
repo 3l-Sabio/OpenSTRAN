@@ -99,7 +99,8 @@ class TestBeamFixedAtBothEnds:
             assert self.results.node(self.N2).Rz == pytest.approx(
                 expected, abs=1e-6)
 
-    def test_node_reaction_moment_1(self, P: float, L: float, x: float, axis: str):
+    def test_node_reaction_moment_1(
+            self, P: float, L: float, x: float, axis: str):
         a = L*x/100
         b = L - a
         expected = P*a*b**2/L**2
@@ -110,7 +111,8 @@ class TestBeamFixedAtBothEnds:
             assert self.results.node(self.N1).Rmy == pytest.approx(
                 -expected, abs=1e-6)
 
-    def test_node_reaction_moment_2(self, P: float, L: float, x: float, axis: str):
+    def test_node_reaction_moment_2(
+            self, P: float, L: float, x: float, axis: str):
         a = L*x/100
         b = L - a
         expected = P*a**2*b/L**2

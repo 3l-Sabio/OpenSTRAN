@@ -65,7 +65,8 @@ def test_a_stiffness_that_is_not_finite_raises():
     member.E = math.nan
     tip.add_load(-1.0, 'force', 'Y')
 
-    with pytest.raises(ValueError, match="stiffness of a member is not finite"):
+    with pytest.raises(
+            ValueError, match="stiffness of a member is not finite"):
         model.solve()
 
 
