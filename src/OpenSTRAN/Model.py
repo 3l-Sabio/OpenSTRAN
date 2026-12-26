@@ -11,13 +11,13 @@ class Model():
     """3D space frame structural model.
 
     This class represents a three-dimensional space frame for finite element
-    analysis. The model neglects deformations due to transverse shear stresses and
-    torsional warping, operating under the assumption that such effects are
+    analysis. The model neglects deformations due to transverse shear stresses
+    and torsional warping, operating under the assumption that such effects are
     negligible in typical civil engineering applications.
 
     Parameters:
-        plane (str | None): Constrains the model to a two-dimensional plane. Valid
-            values are 'xy', 'yz', or 'zx'. If None, the model is fully
+        plane (str | None): Constrains the model to a two-dimensional plane.
+            Valid values are 'xy', 'yz', or 'zx'. If None, the model is fully
             three-dimensional.
         nodes (Nodes): Collection of nodes in the structure.
         members (Members): Collection of members (elements) in the structure.
@@ -43,8 +43,8 @@ class Model():
         """Initialize a structural model.
 
         Args:
-            plane (str | None, optional): Plane constraint for 2D models ('xy', 'yz',
-                or 'zx'). Defaults to None for 3D models.
+            plane (str | None, optional): Plane constraint for 2D models ('xy',
+                'yz', or 'zx'). Defaults to None for 3D models.
 
         Raises:
             TypeError: If plane is not a string or None.

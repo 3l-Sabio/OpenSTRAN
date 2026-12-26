@@ -6,7 +6,8 @@ from OpenSTRAN import Model
 from OpenSTRAN import Shape
 
 
-def reactions(P: float, l: float, x: float) -> tuple[float, float, float, float]:
+def reactions(
+        P: float, l: float, x: float) -> tuple[float, float, float, float]:
     """Closed-form results for a propped cantilever under a concentrated load.
 
     P is the load,
@@ -112,7 +113,8 @@ class TestBeamFixedAtOneEndSupportedAtOther:
             assert self.results.node(self.N2).Rz == pytest.approx(
                 r_supported, abs=1e-6)
 
-    def test_node_reaction_moment_1(self, P: float, L: float, x: float, axis: str):
+    def test_node_reaction_moment_1(
+            self, P: float, L: float, x: float, axis: str):
         _, _, m_fixed, _ = reactions(P, L, x)
         if axis == "Y":
             assert self.results.node(self.N1).Rmz == pytest.approx(

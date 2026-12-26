@@ -5,7 +5,7 @@ from .Queries import QuerySteelDb
 
 
 def _close_labels(label: str, labels: list[str]) -> list[str]:
-    """Finds and returns up to three labels that are similar to an unknown 
+    """Finds and returns up to three labels that are similar to an unknown
     label passed by the user. For example, if a user passes W12X15, this
     function will identify the three most similar shapes with the nearest
     weight and depth. If there is no such similar shape, the shapes with the
@@ -23,7 +23,8 @@ def _close_labels(label: str, labels: list[str]) -> list[str]:
                 for h, w in [split(other)] if h == head and w is not None]
         nearest = sorted(same)[:3]
         if nearest:
-            return [other for _, _, other in sorted(nearest, key=lambda s: s[1])]
+            return [
+                other for _, _, other in sorted(nearest, key=lambda s: s[1])]
     upper = {other.upper(): other for other in labels}
     return [upper[c] for c in difflib.get_close_matches(label.upper(), upper)]
 
@@ -50,7 +51,8 @@ class Shape:
 
     Parameters:
         Type (str | None): Section family/type returned by the DB.
-        EDI_Std_Nomenclature (str | None): EDI standard nomenclature (if present).
+        EDI_Std_Nomenclature (str | None): EDI standard nomenclature (if
+            present).
         AISC_Manual_Label (str | None): Label from the AISC manual.
         T_F (str | None): Section type/flag used by the DB.
         W (float | None): Section weight (W) in the DB. ``self_weight`` is a
@@ -70,8 +72,8 @@ class Shape:
         Ix, Zx, Sx, rx, Iy, Zy, Sy, ry, Iz, rz, Sz (float | None): Second
             moments of area, section moduli and radii of gyration.
         J, Cw, C (float | None): Torsional and warping constants.
-        Wno, Sw1, Sw2, Sw3, Qf, Qw, ro, H, tana, Iw (float | None): Miscellaneous
-            sectional properties used in design calculations.
+        Wno, Sw1, Sw2, Sw3, Qf, Qw, ro, H, tana, Iw (float | None):
+            Miscellaneous sectional properties used in design calculations.
         zA, zB, zC, wA, wB, wC, SwA, SwB, SwC, SzA, SzB, SzC (float | None):
             Section property partitions (zones A/B/C) and corresponding values.
         rts, ho, PA, PA2, PB, PC, PD, T, WGi, WGo (float | None): Additional

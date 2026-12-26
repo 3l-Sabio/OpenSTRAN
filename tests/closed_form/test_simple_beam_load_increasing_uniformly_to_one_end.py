@@ -7,7 +7,8 @@ from OpenSTRAN import Shape
 
 
 @pytest.mark.parametrize("L", [57., 87., 120., 207.96, 312.], scope="class")
-@pytest.mark.parametrize("s", ["W12X14", "HSS6X4X3/16", "L6X6X1/2"], scope="class")
+@pytest.mark.parametrize(
+    "s", ["W12X14", "HSS6X4X3/16", "L6X6X1/2"], scope="class")
 @pytest.mark.parametrize("w", [1.25/12, 2.6/12, 5.3/12], scope="class")
 @pytest.mark.parametrize("axis", ["Y", "Z"], scope="class")
 class TestSimpleBeam:

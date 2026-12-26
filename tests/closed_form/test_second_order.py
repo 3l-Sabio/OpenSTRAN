@@ -53,7 +53,8 @@ def cantilever(P: float, H: float, mesh: int = MESH):
 
 @pytest.mark.parametrize("ratio", [0.2, 0.4, 0.8])
 @pytest.mark.parametrize("compression", [True, False])
-def test_cantilever_tip_deflection_and_base_moment(ratio: float, compression: bool):
+def test_cantilever_tip_deflection_and_base_moment(
+        ratio: float, compression: bool):
     P = ratio * P_CR
     H = 1.0
     k = math.sqrt(P / (E * I))
@@ -190,7 +191,8 @@ def test_without_axial_load_second_order_equals_first_order():
 
 def test_cantilever_critical_load():
     model, _, _ = cantilever(-1.0, 0.0)
-    assert model.critical_load_factor() == pytest.approx(P_CR, rel=RTOL_CRITICAL)
+    assert model.critical_load_factor() == pytest.approx(
+        P_CR, rel=RTOL_CRITICAL)
 
 
 def test_cantilever_critical_load_about_the_weak_axis():
@@ -389,7 +391,8 @@ def test_rotation_without_stiffness_raises(call: str):
             mesh=1, i_release=[0, 0, 0, 0, 1, 1], j_release=[0, 0, 0, 0, 1, 1])
     b.add_load(-1.0, 'force', 'Y')
 
-    with pytest.raises(ValueError, match="Node 2 .* no stiffness against phi_z"):
+    with pytest.raises(
+            ValueError, match="Node 2 .* no stiffness against phi_z"):
         if call == "second_order":
             model.solve(second_order=True)
         else:

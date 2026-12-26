@@ -5,7 +5,7 @@ from OpenSTRAN import Model
 from OpenSTRAN import Shape
 
 LOAD_LENGTHS = [10, 20, 30, 50, 100]   # load length, % of span
-STEP = 1                                # how far the load moves each step, % of span
+STEP = 1  # how far the load moves each step, % of span
 
 MOVING_LOADS = [
     (a, b)
@@ -15,14 +15,15 @@ MOVING_LOADS = [
 ]
 
 
-def max_deflection(w: float, L: float, a: float, b: float, E: float, I: float) -> float:
+def max_deflection(
+        w: float, L: float, a: float, b: float, E: float, I: float) -> float:
     """Max deflection (in) of a simple beam under a partial uniform load.
 
-    w in kip/in, 
-    L in inches, 
-    a = load start as % of span, and 
+    w in kip/in,
+    L in inches,
+    a = load start as % of span, and
     b = load length as % of span,
-    E in ksi, 
+    E in ksi,
     I in in^4.
     """
     a = L * a / 100
@@ -61,7 +62,8 @@ def max_deflection(w: float, L: float, a: float, b: float, E: float, I: float) -
 class TestSimpleBeam:
     @pytest.fixture(autouse=True, scope="class")
     @classmethod
-    def setup_model(cls, L: float, s: str, w: float, a: float, b: float, axis: str):
+    def setup_model(
+            cls, L: float, s: str, w: float, a: float, b: float, axis: str):
         # run once per parameter set; the test methods share the solved model
         cls.test_model = Model()
         cls.shape = Shape(s)
@@ -82,7 +84,8 @@ class TestSimpleBeam:
 
         cls.results = cls.test_model.solve()
 
-    def test_max_moment(self, w: float, L: float, a: float, b: float, axis: str):
+    def test_max_moment(
+            self, w: float, L: float, a: float, b: float, axis: str):
         a_len = L * a / 100          # in, left support to start of load
         b_len = L * b / 100          # in, loaded length
         c_len = L - a_len - b_len    # in, end of load to right support
@@ -93,7 +96,8 @@ class TestSimpleBeam:
         else:
             assert self.results.Myy_max == pytest.approx(expected)
 
-    def test_max_shear(self, w: float, L: float, a: float, b: float, axis: str):
+    def test_max_shear(
+            self, w: float, L: float, a: float, b: float, axis: str):
         a_len = L * a / 100          # in, left support to start of load
         b_len = L * b / 100          # in, loaded length
         c_len = L - a_len - b_len    # in, end of load to right support
@@ -108,7 +112,8 @@ class TestSimpleBeam:
         else:
             assert self.results.Vz_max == pytest.approx(expected)
 
-    def test_max_reaction(self, w: float, L: float, a: float, b: float, axis: str):
+    def test_max_reaction(
+            self, w: float, L: float, a: float, b: float, axis: str):
         a_len = L * a / 100          # in, left support to start of load
         b_len = L * b / 100          # in, loaded length
         c_len = L - a_len - b_len    # in, end of load to right support
@@ -123,7 +128,8 @@ class TestSimpleBeam:
         else:
             assert self.results.Rz_max == pytest.approx(expected)
 
-    def test_deflection(self, w: float, L: float, a: float, b: float, axis: str):
+    def test_deflection(
+            self, w: float, L: float, a: float, b: float, axis: str):
         if axis == "Y":
             expected = max_deflection(w, L, a, b, self.E, self.shape.Ix)
             assert self.results.Uy_max == pytest.approx(expected, rel=1e-3)
@@ -131,7 +137,8 @@ class TestSimpleBeam:
             expected = max_deflection(w, L, a, b, self.E, self.shape.Iy)
             assert self.results.Uz_max == pytest.approx(expected, rel=1e-3)
 
-    def test_node_reaction_1(self, w: float, L: float, a: float, b: float, axis: str):
+    def test_node_reaction_1(
+            self, w: float, L: float, a: float, b: float, axis: str):
         a_len = L * a / 100          # in, left support to start of load
         b_len = L * b / 100          # in, loaded length
         c_len = L - a_len - b_len    # in, end of load to right support
@@ -142,7 +149,8 @@ class TestSimpleBeam:
         else:
             assert self.results.node(self.N1).Rz == pytest.approx(expected)
 
-    def test_node_reaction_2(self, w: float, L: float, a: float, b: float, axis: str):
+    def test_node_reaction_2(
+            self, w: float, L: float, a: float, b: float, axis: str):
         a_len = L * a / 100          # in, left support to start of load
         b_len = L * b / 100          # in, loaded length
         expected = w * b_len / (2 * L) * (2 * a_len + b_len)

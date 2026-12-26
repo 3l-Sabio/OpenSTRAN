@@ -61,8 +61,8 @@ def test_a_shape_label_given_as_a_string_raises():
     b = model.nodes.add_node(L, 0, 0)
 
     with pytest.raises(TypeError, match=r"Shape\('W14X22'\)"):
-        # type: ignore[arg-type]
-        model.members.add_member(a, b, shape="W14X22")
+        model.members.add_member(
+            a, b, shape="W14X22")  # type: ignore[arg-type]
     assert model.members.count == 0
 
 
@@ -118,8 +118,8 @@ def test_releases_that_are_not_six_flags_raise(
     b = model.nodes.add_node(L, 0, 0)
 
     with pytest.raises(error, match="j_release"):
-        # type: ignore[arg-type]
-        model.members.add_member(a, b, j_release=release)
+        model.members.add_member(
+            a, b, j_release=release)  # type: ignore[arg-type]
     assert model.members.count == 0
 
 
@@ -146,8 +146,8 @@ def test_bracing_that_is_not_a_name_or_locations_on_the_member_raises(
     b = model.nodes.add_node(L, 0, 0)
 
     with pytest.raises(error, match="bracing"):
-        # type: ignore[arg-type]
-        model.members.add_member(a, b, bracing=bracing)
+        model.members.add_member(
+            a, b, bracing=bracing)  # type: ignore[arg-type]
     assert model.members.count == 0
 
 
@@ -227,7 +227,7 @@ def test_restraints_may_be_a_tuple():
     model = Model()
     a = model.nodes.add_node(0, 0, 0)
     b = model.nodes.add_node(L, 0, 0)
-    a.add_restraint((1, 1, 1, 1, 1, 1))  # type: ignore[arg-type]
+    a.add_restraint((1, 1, 1, 1, 1, 1))
     model.members.add_member(a, b)
     b.add_load(-1.0, 'force', 'Y')
     assert model.solve().node(a).Ry == pytest.approx(1.0)

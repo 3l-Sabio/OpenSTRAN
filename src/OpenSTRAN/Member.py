@@ -2,7 +2,6 @@ from .Nodes import Nodes
 from .Node import Node
 from .Submember import SubMember
 from .Database.Shape import Shape
-from .Coordinates import Coordinate
 from .Loads import DistributedLoad, PointLoad
 from .Units import (
     COLLINEAR_TOLERANCE,
@@ -59,7 +58,8 @@ class Member():
         A (float): Cross-sectional area in in^2.
         G (float): Shear modulus in ksi.
         J (float): Polar moment of inertia in in^4.
-        mesh (int): Number of discretizations (submembers) along the member span.
+        mesh (int): Number of discretizations (submembers) along the member
+            span.
         bracing (str | list[float]): Lateral bracing configuration. Can be
             'continuous', 'quarter', 'third', 'midspan', or a list of bracing
             locations along the span in inches.
@@ -112,11 +112,12 @@ class Member():
     def generate_mesh(self) -> None:
         """Discretize the member into submembers.
 
-        Builds the uniform subdivision requested by ``mesh`` and merges in every
-        other node lying on the member axis. These include user-defined nodes
-        and the nodes created at point-load locations and distributed-load extents.
-        Consecutive nodes along the member are connected by submembers, with the
-        member end releases applied only to the first and last submembers.
+        Builds the uniform subdivision requested by ``mesh`` and merges in
+        every other node lying on the member axis. These include user-defined
+        nodes and the nodes created at point-load locations and
+        distributed-load extents. Consecutive nodes along the member are
+        connected by submembers, with the member end releases applied only to
+        the first and last submembers.
         """
         # Reset any previously generated submembers so meshing is repeatable.
         self.submembers: dict[int, SubMember] = {}
@@ -158,7 +159,8 @@ class Member():
             )
 
     def _axis_nodes(self, rows: np.ndarray) -> list[Node]:
-        """Return the nodes lying on the member axis, ordered without duplicates.
+        """Return the nodes lying on the member axis, ordered without
+        duplicates.
 
         Args:
             rows: The rows of the coordinate array of the nodes on the
@@ -176,18 +178,18 @@ class Member():
         dy = self.node_j.coordinates.y - self.node_i.coordinates.y
         dz = self.node_j.coordinates.z - self.node_i.coordinates.z
         if abs(dx) >= abs(dy) and abs(dx) >= abs(dz):
-            def key(n): return n.coordinates.x
+            def key(n: Node) -> float: return n.coordinates.x
             reverse = dx < 0
         elif abs(dy) >= abs(dz):
-            def key(n): return n.coordinates.y
+            def key(n: Node) -> float: return n.coordinates.y
             reverse = dy < 0
         else:
-            def key(n): return n.coordinates.z
+            def key(n: Node) -> float: return n.coordinates.z
             reverse = dz < 0
         nodes_on_axis.sort(key=key, reverse=reverse)
 
         # Remove coincident nodes (e.g. a load landing on a uniform mesh node).
-        seen: set = set()
+        seen: set[tuple[float, ...]] = set()
         unique: list[Node] = []
         for node in nodes_on_axis:
             coord = tuple(np.round(node.coordinates.vector, 6))
@@ -207,14 +209,15 @@ class Member():
         return rows, (points[rows] - i) @ v/float(np.dot(v, v))
 
     def on_segment(self, node_k: Node) -> bool:
-        """Check whether a node lies on the segment between the member end nodes.
+        """Check whether a node lies on the segment between the member end
+        nodes.
 
         Args:
             node_k (Node): The node to test.
 
         Returns:
-            bool: True if ``node_k`` is collinear with and between ``node_i`` and
-            ``node_j`` (inclusive), False otherwise.
+            bool: True if ``node_k`` is collinear with and between ``node_i``
+            and ``node_j`` (inclusive), False otherwise.
         """
         return bool(_on_segment(self.node_i.coordinates.vector,
                                 self.node_j.coordinates.vector,
@@ -248,9 +251,9 @@ class Member():
         local_x_unit = (j.vector - i.vector)/self.length
         node_k = i_offset + 0.5*(j_offset - i_offset)
         vector_in_plane = node_k - i.vector
-        local_y_vector = vector_in_plane - \
+        local_y_vector: np.ndarray = vector_in_plane - \
             np.dot(vector_in_plane, local_x_unit)*local_x_unit
-        local_y_unit = local_y_vector/np.linalg.norm(local_y_vector)
+        local_y_unit = local_y_vector/float(np.linalg.norm(local_y_vector))
         local_z_unit = np.cross(local_x_unit, local_y_unit)
         return np.array([local_x_unit, local_y_unit, local_z_unit]).T
 
@@ -305,7 +308,8 @@ class Member():
             i.x + frac*dx, i.y + frac*dy, i.z + frac*dz, mesh_node=True)
 
     def calculate_length(self, node_i: Node, node_j: Node) -> float:
-        """Calculate the length of the member using the Euclidean distance formula.
+        """Calculate the length of the member using the Euclidean distance
+        formula.
 
         Computes the 3D distance between two nodes based on their coordinate
         positions in the global reference frame.
@@ -325,11 +329,12 @@ class Member():
     def properties(self) -> dict[str, Any]:
         """Return all member properties as a dictionary.
 
-        Converts the dataclass instance into a dictionary representation containing
-        all field names and their current values.
+        Converts the dataclass instance into a dictionary representation
+        containing all field names and their current values.
 
         Returns:
-            dict[str, Any]: Dictionary containing all member attributes and their values.
+            dict[str, Any]: Dictionary containing all member attributes and
+            their values.
         """
         return asdict(self)
 
@@ -382,7 +387,9 @@ class Member():
         )
         self.submembers[self.count] = submbr
 
-    def add_point_load(self, mag: float, direction: str, location: float) -> PointLoad:
+    def add_point_load(
+        self, mag: float, direction: str, location: float
+    ) -> PointLoad:
         """Apply a concentrated point load to the member as a nodal load.
 
         Adds the load to the model's loads (``Model.loads``); see
@@ -394,7 +401,8 @@ class Member():
             mag (float): Magnitude of the load in kips.
             direction (str): Load direction - global ('X', 'Y', 'Z') or local
                 ('x', 'y', 'z').
-            location (float): Load location as percentage of member span (0-100%).
+            location (float): Load location as percentage of member span
+                (0-100%).
 
         Returns:
             PointLoad: The load as recorded.
@@ -433,7 +441,10 @@ class Member():
         ])
         return self._local_axes() @ local
 
-    def add_distributed_load(self, Mag1: float, Mag2: float, direction: str, loc1: float, loc2: float) -> DistributedLoad:
+    def add_distributed_load(
+        self, Mag1: float, Mag2: float, direction: str, loc1: float,
+        loc2: float
+    ) -> DistributedLoad:
         """Apply a trapezoidal distributed load along the member.
 
         Adds the load to the model's loads (``Model.loads``); see
@@ -450,8 +461,8 @@ class Member():
                 inch.
             direction (str): Load direction - global ('X', 'Y', 'Z') or local
                 ('x', 'y', 'z').
-            loc1 (float): Start location of load along member span as percentage
-                (0-100%).
+            loc1 (float): Start location of load along member span as
+                percentage (0-100%).
             loc2 (float): End location of load along member span as percentage
                 (0-100%).
 
@@ -474,7 +485,8 @@ class Member():
     def distributed_load_actions(
         self, Mag1: float, Mag2: float, direction: str, node1: Node,
         node2: Node
-    ) -> list[tuple[SubMember, np.ndarray, tuple[float, float], tuple[float, float]]]:
+    ) -> list[tuple[
+            SubMember, np.ndarray, tuple[float, float], tuple[float, float]]]:
         """Equivalent nodal actions of a trapezoidal load on the submembers.
 
         Called by the solver at each solve, after the member has been meshed.
