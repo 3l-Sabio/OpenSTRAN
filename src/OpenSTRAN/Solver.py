@@ -11,6 +11,7 @@ import sys
 import warnings
 
 import numpy as np
+from numpy.typing import NDArray
 from scipy.linalg import eigh, LinAlgError, LinAlgWarning
 from scipy.sparse import coo_array, csc_array, csr_array
 from scipy.sparse.linalg import (
@@ -134,9 +135,9 @@ class _Factor:
 class Solver():
     """Solver class for structural finite element analysis.
 
-    This class performs finite element analysis on structural models by assembling
-    the global stiffness matrix, applying boundary conditions, and solving for nodal
-    displacements and member forces.
+    This class performs finite element analysis on structural models by
+    assembling the global stiffness matrix, applying boundary conditions, and
+    solving for nodal displacements and member forces.
 
     ``solve`` returns the results of an analysis. The attributes below are
     the working state of the last analysis the solver ran, including one
@@ -149,7 +150,8 @@ class Solver():
 
     Parameters:
         nDoF (int): Total number of degrees of freedom in the structure.
-        restrainedDoF (list[int]): List of restrained degrees of freedom indices.
+        restrainedDoF (list[int]): List of restrained degrees of freedom
+            indices.
         Kp (scipy.sparse.csr_array | None): Primary (elastic) stiffness
             matrix of the structure, including the restrained degrees of
             freedom.
@@ -158,9 +160,12 @@ class Solver():
             second-order, or None.
         iterations (int): Number of iterations of the last analysis if it
             was second-order; 0 for a first-order analysis.
-        force_vector (numpy.ndarray | None): Global force vector with applied loads.
-        global_displacement_vector (numpy.ndarray | None): Global displacement vector at all nodes.
-        global_force_vector (numpy.ndarray | None): Global reaction force vector.
+        force_vector (numpy.ndarray | None): Global force vector with applied
+            loads.
+        global_displacement_vector (numpy.ndarray | None): Global displacement
+            vector at all nodes.
+        global_force_vector (numpy.ndarray | None): Global reaction force
+            vector.
     """
 
     def __init__(self) -> None:
@@ -224,10 +229,10 @@ class Solver():
         A second-order analysis starts from the first-order solution.
         Equilibrium is formulated on the undeformed geometry (a P-Delta
         analysis), and each iteration solves ``[Ke + Kg(N)] {U} = {F}`` with
-        the axial forces N of the previous iteration. 
+        the axial forces N of the previous iteration.
 
-        The second-order analysis uses the load control method of McGuire et al.
-        (Equations 12.11 and 12.16, as a single load increment) with the
+        The second-order analysis uses the load control method of McGuire
+        et al. (Equations 12.11 and 12.16, as a single load increment) with the
         geometry held fixed. An analysis that fails or is interrupted raises
         without results and changes nothing in the model.
 
@@ -669,10 +674,11 @@ class Solver():
                     "not connected to any member. Connect it to a member or "
                     "restrain it.")
             node_dofs = np.flatnonzero(is_free[position])
+            at_dofs = np.ix_(node_dofs, node_dofs)
+            block: NDArray[np.float64] = blocks[position][at_dofs]
+            reference_block: NDArray[np.float64] = reference[position][at_dofs]
             try:
-                values, vectors = eigh(
-                    blocks[position][np.ix_(node_dofs, node_dofs)],
-                    reference[position][np.ix_(node_dofs, node_dofs)])
+                values, vectors = eigh(block, reference_block)
             except LinAlgError:
                 # A member without torsional or bending stiffness: leave it
                 # to the test of the whole structure below.

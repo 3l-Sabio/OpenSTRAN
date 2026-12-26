@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field, asdict
 
 from .Coordinates import Coordinate
@@ -23,12 +24,15 @@ class Node():
     constructor is for the library's own use.
 
     Parameters:
-        coordinates (Coordinate): The coordinate object defining the node's position.
+        coordinates (Coordinate): The coordinate object defining the node's
+            position.
         node_ID (int): Unique identifier for the node.
         mesh_node (bool): Indicates if this is a mesh node. Defaults to False.
-        restraint (list[int]): List of 6 integers indicating restrained degrees of freedom
-            [Ux, Uy, Uz, φx, φy, φz]. Defaults to [0, 0, 0, 0, 0, 0].
-        plane (str | None): The plane associated with the node. Defaults to None.
+        restraint (list[int]): List of 6 integers indicating restrained degrees
+            of freedom [Ux, Uy, Uz, φx, φy, φz]. Defaults to
+            [0, 0, 0, 0, 0, 0].
+        plane (str | None): The plane associated with the node. Defaults to
+            None.
         loads (Loads | None): The model's loads, to which ``add_load`` adds;
             given by ``Nodes.add_node``. None for a node outside a model.
     """
@@ -56,13 +60,14 @@ class Node():
         """
         return asdict(self)
 
-    def add_restraint(self, restraint: list[int]) -> None:
+    def add_restraint(self, restraint: Sequence[int]) -> None:
         """Add restraint to the nodal degrees of freedom.
 
         Args:
-            restraint (list[int]): List of 6 integers (0 or 1) indicating which degrees
-                of freedom are restrained. Format: [Ux, Uy, Uz, φx, φy, φz], where 1
-                means restrained and 0 means free. Examples:
+            restraint (list[int]): List of 6 integers (0 or 1) indicating which
+                degrees of freedom are restrained. Format:
+                [Ux, Uy, Uz, φx, φy, φz], where 1 means restrained and 0 means
+                free. Examples:
 
                 * Pinned node: [1, 1, 1, 0, 0, 0]
                 * Fixed node: [1, 1, 1, 1, 1, 1]
@@ -95,7 +100,8 @@ class Node():
         :meth:`OpenSTRAN.Loads.Loads.add_nodal_load`.
 
         Args:
-            mag (float): Magnitude of the load. Units are kips for forces and kip-in for moments.
+            mag (float): Magnitude of the load. Units are kips for forces and
+                kip-in for moments.
             lType (str): Type of load, 'force' or 'moment'.
             direction (str): Direction of the load, a global axis: 'X', 'Y'
                 or 'Z'.
