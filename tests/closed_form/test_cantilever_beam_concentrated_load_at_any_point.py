@@ -74,7 +74,8 @@ class TestCantileverBeam:
         else:
             assert self.results.node(self.N2).Rz == pytest.approx(0, abs=1e-6)
 
-    def test_node_reaction_moment_1(self, P: float, L: float, x: float, axis: str):
+    def test_node_reaction_moment_1(
+            self, P: float, L: float, x: float, axis: str):
         b = L*x/100
         if axis == "Y":
             assert self.results.node(self.N1).Rmz == pytest.approx(

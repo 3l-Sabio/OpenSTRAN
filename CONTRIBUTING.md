@@ -35,7 +35,7 @@ python -m pip install -r requirements-dev.txt
 | File | Installs | Use it when |
 | --- | --- | --- |
 | `requirements.txt` | OpenSTRAN + numpy + scipy | You just want to *run* OpenSTRAN |
-| `requirements-dev.txt` | The above (editable) + pytest + pytest-benchmark | You want to *develop* OpenSTRAN |
+| `requirements-dev.txt` | The above (editable) + pytest + pytest-benchmark + the code checks | You want to *develop* OpenSTRAN |
 
 ### Adding a dependency
 
@@ -44,7 +44,7 @@ Add it to the right place in `pyproject.toml`:
 | The dependency is: | Goes in |
 | --- | --- |
 | Needed at runtime | `[project.dependencies]` |
-| Needed only to run tests | `[project.optional-dependencies]` -> `dev` |
+| Needed only to test or check the code | `[project.optional-dependencies]` -> `dev` |
 | Needed only to build docs | `[project.optional-dependencies]` -> `docs` |
 
 ## Running tests
@@ -59,6 +59,16 @@ The same command runs in CI on every push and pull request via
 `.github/workflows/tests.yml`.
 
 <b>Ensure all tests pass before opening a pull request.</b>
+
+## Checking the code
+
+```bash
+ruff check                                                    # likely bugs, long lines
+autopep8 --diff --exit-code --recursive src tests benchmarks  # PEP 8 formatting
+pyright                                                       # types in src/
+```
+
+The same commands run in the `lint` job in CI, which must pass. To fix the formatting, replace `--diff --exit-code` with `--in-place`. Lines are limited to 79 columns; autopep8 does not wrap docstrings and comments. Ruff and Pyright are configured in `pyproject.toml`. Pylance, the type checker in VS Code, is built on Pyright and reads the same settings.
 
 ## Running benchmarks
 

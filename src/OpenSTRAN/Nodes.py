@@ -33,7 +33,8 @@ def _cells_near(c: float) -> range:
 
 @dataclass(slots=True)
 class Nodes():
-    """A container class for managing user-defined node objects in the structural model.
+    """A container class for managing user-defined node objects in the
+    structural model.
 
     Parameters:
         plane (str | None): The plane constraint associated with the nodes.
@@ -59,7 +60,8 @@ class Nodes():
     loads: Loads = field(default_factory=Loads)
     # The nodes in each grid cell, for find_node.
     _cells: dict[tuple[int, int, int], list[Node]] = field(
-        default_factory=dict, init=False, repr=False, compare=False)
+        default_factory=dict[tuple[int, int, int], list[Node]],
+        init=False, repr=False, compare=False)
     # The coordinates of the nodes in node_ID order.
     _xyz: np.ndarray = field(
         default_factory=lambda: np.zeros((16, 3)), init=False, repr=False,
@@ -88,14 +90,17 @@ class Nodes():
         """
         return asdict(self)
 
-    def add_node(self, x: float, y: float, z: float, mesh_node: bool = False) -> Node:
+    def add_node(
+        self, x: float, y: float, z: float, mesh_node: bool = False
+    ) -> Node:
         """Add a node to the model at the specified coordinates.
 
         Args:
             x (float): x-coordinate in inches.
             y (float): y-coordinate in inches.
             z (float): z-coordinate in inches.
-            mesh_node (bool, optional): Whether this is a mesh node. Defaults to False.
+            mesh_node (bool, optional): Whether this is a mesh node. Defaults
+                to False.
 
         Returns:
             Node: The added or existing node object.

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from .Member import Member
 from .Nodes import Nodes
 from .Node import Node
@@ -35,8 +37,8 @@ class Members():
         self,
         node_i: Node,
         node_j: Node,
-        i_release: list[int] | None = None,
-        j_release: list[int] | None = None,
+        i_release: Sequence[int] | None = None,
+        j_release: Sequence[int] | None = None,
         E: float = 29000.0,
         Ixx: float = 88.6,
         Iyy: float = 2.36,
@@ -44,7 +46,7 @@ class Members():
         G: float = 12000.0,
         J: float = 0.0704,
         mesh: int = 50,
-        bracing: str | list[float] = "continuous",
+        bracing: str | Sequence[float] = "continuous",
         shape: Shape | None = None,
     ) -> Member:
         """Add a member to the model.
@@ -66,13 +68,13 @@ class Members():
             G (float, optional): Shear modulus in ksi. Defaults to 12000.0.
             J (float, optional): Polar moment of inertia in in^4. Defaults to
                 0.0704.
-            mesh (int, optional): Number of discretizations per member. Defaults
-                to 50.
+            mesh (int, optional): Number of discretizations per member.
+                Defaults to 50.
             bracing (str | list[float], optional): Bracing type (e.g.,
                 "continuous") or a list of brace locations along the span in
                 inches. Defaults to "continuous".
-            shape (Shape | None, optional): Shape class with section properties.
-                Defaults to None.
+            shape (Shape | None, optional): Shape class with section
+                properties. Defaults to None.
 
         Returns:
             Member: The created Member instance.
