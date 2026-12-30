@@ -20,7 +20,10 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Run tests
-        run: pytest
+        run: pytest --cov
+
+      - name: Report the coverage
+        run: coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check the benchmark models
         run: pytest benchmarks --benchmark-disable
