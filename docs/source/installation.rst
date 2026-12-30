@@ -23,4 +23,4 @@ Installing OpenSTRAN will automatically install these packages by default.
 Requirements
 ------------
 
-* Python 3.14 or higher
+* Python 3.15 or higher
