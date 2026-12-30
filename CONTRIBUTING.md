@@ -35,7 +35,7 @@ python -m pip install -r requirements-dev.txt
 | File | Installs | Use it when |
 | --- | --- | --- |
 | `requirements.txt` | OpenSTRAN + numpy + scipy | You just want to *run* OpenSTRAN |
-| `requirements-dev.txt` | The above (editable) + pytest + pytest-benchmark + the code checks | You want to *develop* OpenSTRAN |
+| `requirements-dev.txt` | The above (editable) + pytest + pytest-benchmark + pytest-cov + the code checks | You want to *develop* OpenSTRAN |
 
 ### Adding a dependency
 
@@ -55,8 +55,10 @@ pytest
 
 The test suite configuration file is located  in `[tool.pytest.ini_options]` in `pyproject.toml`. The suite is parametrized and validates solver output against over 1,900 closed-form solutions, so it takes a little while to run.
 
-The same command runs in CI on every push and pull request via
+The same tests run in CI on every push and pull request via
 `.github/workflows/tests.yml`.
+
+`pytest --cov` also lists the lines and branches of `src/` that the tests never run. CI shows the same table on the summary page of each run. There is no minimum to reach.
 
 <b>Ensure all tests pass before opening a pull request.</b>
 

@@ -29,6 +29,7 @@ classifiers = [
 dev = [
     "pytest>=8",
     "pytest-benchmark>=5",
+    "pytest-cov>=7",
     # Pinned, because a new release of a checker can report new errors.
     # Dependabot proposes the updates.
     "autopep8==2.4.0",
@@ -54,6 +55,14 @@ source = "vcs"
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib"]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source_pkgs = ["OpenSTRAN"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
 
 # Pylance reads this section too, and it overrides the VS Code settings, so
 # the editor and CI apply the same rules.
