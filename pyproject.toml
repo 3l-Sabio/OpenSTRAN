@@ -31,7 +31,7 @@ dev = [
     "pytest-benchmark>=5",
     # Pinned, because a new release of a checker can report new errors.
     # Dependabot proposes the updates.
-    "autopep8==2.3.2",
+    "autopep8==2.4.0",
     "pyright==1.1.414",
     "ruff==0.17.8",
     "scipy-stubs>=1.17.1",
