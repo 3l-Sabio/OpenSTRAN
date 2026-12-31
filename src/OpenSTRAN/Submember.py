@@ -1,9 +1,6 @@
 from .Node import Node
-from .Units import VERTICAL_TOLERANCE
 
 import numpy as np
-
-from math import sqrt
 
 from dataclasses import dataclass, field, asdict
 
@@ -29,6 +26,8 @@ class SubMember():
         A (float): Cross-sectional area.
         G (float): Shear modulus.
         J (float): Polar moment of inertia.
+        axes (np.ndarray): The member's local x, y and z axes, as the columns
+            of a 3x3 matrix in global coordinates.
         length (float): Submember length in inches (computed).
         rotation_matrix (np.ndarray): Rotation matrix from local to global
             coordinates.
@@ -48,6 +47,7 @@ class SubMember():
     A: float
     G: float
     J: float
+    axes: np.ndarray
     length: float = field(init=False)
     rotation_matrix: np.ndarray = field(init=False)
     transformation_matrix: np.ndarray = field(init=False)
@@ -74,12 +74,10 @@ class SubMember():
         # calculate the member length based on the node coordinates
         self.length = self.calculate_length(self.node_i, self.node_j)
 
-        # determine the transformation matrix for the member from the
-        # member local coordinates to a global reference frame
-        self.rotation_matrix = self.build_rotation_matrix(
-            self.node_i,
-            self.node_j
-        )
+        # the member's axes, for the translations and rotations of both ends
+        self.rotation_matrix = np.zeros((12, 12))
+        for k in range(0, 12, 3):
+            self.rotation_matrix[k:k+3, k:k+3] = self.axes
 
         self.transformation_matrix = self.rotation_matrix.T
 
@@ -155,86 +153,6 @@ class SubMember():
         dv = node_j.coordinates.vector - node_i.coordinates.vector
         # calculate and return the member length
         return float(np.linalg.norm(dv))
-
-    def build_rotation_matrix(self, node_i: Node, node_j: Node) -> np.ndarray:
-        """Build the rotation/transformation matrix for the submember.
-
-        Establishes the local x,y,z unit vectors using a Gram-Schmidt
-        approach and constructs the transformation matrix between the
-        local element frame and the global frame.
-
-        Args:
-            node_i (Node): Start node.
-            node_j (Node): End node.
-
-        Returns:
-            np.ndarray: Transformation matrix mapping local DOFs to global
-            DOFs.
-        """
-        # assign nodal coordinates to a local variable for readability
-        ix = node_i.coordinates.x
-        iy = node_i.coordinates.y
-        iz = node_i.coordinates.z
-        jx = node_j.coordinates.x
-        jy = node_j.coordinates.y
-        jz = node_j.coordinates.z
-
-        # Calculate the x, y, and z vector components of the member
-        dx = jx - ix
-        dy = jy - iy
-        dz = jz - iz
-
-        # Check if the member is oriented vertically and, if so, offset the
-        # member nodes by one unit in the negative global x direction to
-        # define the local x-y plane.
-        if (abs(dx) < VERTICAL_TOLERANCE and abs(dz) < VERTICAL_TOLERANCE
-                and abs(dy) > max(abs(dx), abs(dz))):
-            i_offset = np.array([ix-1, iy, iz])
-            j_offset = np.array([jx-1, jy, jz])
-
-        # Otherwise, the member is not oriented vertically and instead,
-        # the member nodes must be offset by one unit in the positive
-        # global y direction to define local x-y plane.
-        else:
-            i_offset = np.array([ix, iy+1, iz])
-            j_offset = np.array([jx, jy+1, jz])
-
-        # determine the local x-vector and unit x-vector of the member
-        # in the global reference frame
-        local_x_vector = node_j.coordinates.vector - node_i.coordinates.vector
-        local_x_unit = local_x_vector/self.length
-
-        # determine the local y-vector and unit y-vector of the member
-        # in the global reference frame. This calculation requires the
-        # definition of a reference point that lies in the local x-y
-        # plane in order to utilize the Gram-Schmidt process vector.
-        node_k = i_offset + 0.5*(j_offset-i_offset)
-        vector_in_plane = node_k-node_i.coordinates.vector
-        # local y-vector in global RF (Gram-Schmidt)
-        local_y_vector = vector_in_plane - \
-            np.dot(vector_in_plane, local_x_unit)*local_x_unit
-        # Length of local y-vector
-        magY = sqrt(
-            local_y_vector[0]**2 + local_y_vector[1]**2 + local_y_vector[2]**2)
-        # Local unit vector defining the local y-axis
-        local_y_unit = local_y_vector/magY
-
-        # Local z-vector in global RF using matrix cross product
-        # Local unit vector defining the local z-axis
-        local_z_unit = np.cross(local_x_unit, local_y_unit)
-        # combine reference frame into a standard rotation matrix for
-        # the element x,y,z => columns 1,2,3
-        rotation_matrix = np.array(
-            [local_x_unit, local_y_unit, local_z_unit,]).T
-
-        # populate the rotation matrix with the proper values
-        transformation_matrix = np.zeros((12, 12))
-        transformation_matrix[0:3, 0:3] = rotation_matrix
-        transformation_matrix[3:6, 3:6] = rotation_matrix
-        transformation_matrix[6:9, 6:9] = rotation_matrix
-        transformation_matrix[9:12, 9:12] = rotation_matrix
-
-        return (transformation_matrix)
 
     def build_stiffness_matrix(
         self, E: float, Izz: float, Iyy: float, A: float, G: float, J: float,

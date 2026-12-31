@@ -5,8 +5,8 @@ from .Database.Shape import Shape
 from .Loads import DistributedLoad, PointLoad
 from .Units import (
     COLLINEAR_TOLERANCE,
+    COLUMN_LEAN,
     LOAD_SNAP_FRACTION,
-    VERTICAL_TOLERANCE,
 )
 from .Validation import percentage
 import numpy as np
@@ -141,6 +141,7 @@ class Member():
         # Connect consecutive nodes, applying the member end releases only to
         # the first and last submembers.
         n_segments = len(mesh_nodes) - 1
+        axes = self._local_axes()
         for idx in range(n_segments):
             i_release = self.i_release if idx == 0 else [0, 0, 0, 0, 0, 0]
             j_release = self.j_release if idx == n_segments - 1 \
@@ -155,7 +156,8 @@ class Member():
                 self.Iyy,
                 self.A,
                 self.G,
-                self.J
+                self.J,
+                axes
             )
 
     def _axis_nodes(self, rows: np.ndarray) -> list[Node]:
@@ -226,36 +228,21 @@ class Member():
     def _local_axes(self) -> np.ndarray:
         """Return the 3x3 rotation matrix mapping member-local axes to global.
 
-        The columns are the member's local x, y and z unit vectors expressed in
-        the global reference frame, derived with the same Gram-Schmidt approach
-        used by :class:`OpenSTRAN.Submember.SubMember`.
+        The columns are the member's local x, y and z unit vectors in global
+        coordinates. Local x runs from node i to node j. Local y is as close
+        as possible to global Y or, for a column (see ``COLUMN_LEAN``), to
+        global -X.
 
         Returns:
             np.ndarray: A 3x3 rotation matrix.
         """
-        i = self.node_i.coordinates
-        j = self.node_j.coordinates
-        dx = j.x - i.x
-        dy = j.y - i.y
-        dz = j.z - i.z
-        # Offset to define the local x-y plane; vertical members are
-        # special-cased.
-        if (abs(dx) < VERTICAL_TOLERANCE and abs(dz) < VERTICAL_TOLERANCE
-                and abs(dy) > max(abs(dx), abs(dz))):
-            i_offset = np.array([i.x-1, i.y, i.z])
-            j_offset = np.array([j.x-1, j.y, j.z])
-        else:
-            i_offset = np.array([i.x, i.y+1, i.z])
-            j_offset = np.array([j.x, j.y+1, j.z])
-
-        local_x_unit = (j.vector - i.vector)/self.length
-        node_k = i_offset + 0.5*(j_offset - i_offset)
-        vector_in_plane = node_k - i.vector
-        local_y_vector: np.ndarray = vector_in_plane - \
-            np.dot(vector_in_plane, local_x_unit)*local_x_unit
-        local_y_unit = local_y_vector/float(np.linalg.norm(local_y_vector))
-        local_z_unit = np.cross(local_x_unit, local_y_unit)
-        return np.array([local_x_unit, local_y_unit, local_z_unit]).T
+        v = (self.node_j.coordinates.vector
+             - self.node_i.coordinates.vector)/self.length
+        column = np.hypot(v[0], v[2]) < COLUMN_LEAN*abs(v[1])
+        up = np.array([-1.0, 0.0, 0.0] if column else [0.0, 1.0, 0.0])
+        y: np.ndarray = up - np.dot(up, v)*v
+        y /= float(np.linalg.norm(y))
+        return np.array([v, y, np.cross(v, y)]).T
 
     def add_node(self, location: float) -> Node:
         """Add a node at a location along the member, or return the node
@@ -349,7 +336,8 @@ class Member():
         Iyy: float,
         A: float,
         G: float,
-        J: float
+        J: float,
+        axes: np.ndarray
     ) -> None:
         """Add a submember to the member collection.
 
@@ -368,6 +356,7 @@ class Member():
             A (float): Cross-sectional area in in^2.
             G (float): Shear modulus in ksi.
             J (float): Polar moment of inertia in in^4.
+            axes (np.ndarray): The member's local axes, from ``_local_axes``.
 
         Returns:
             None
@@ -383,7 +372,8 @@ class Member():
             Iyy,
             A,
             G,
-            J
+            J,
+            axes
         )
         self.submembers[self.count] = submbr
 
@@ -420,6 +410,8 @@ class Member():
     def point_load_vector(self, mag: float, direction: str) -> np.ndarray:
         """Global X, Y and Z components of a point load on the member.
 
+        Called by the solver at each solve, after the member has been meshed.
+
         Args:
             mag (float): Magnitude of the load in kips.
             direction (str): Load direction - global ('X', 'Y', 'Z') or local
@@ -439,7 +431,7 @@ class Member():
             mag if direction == 'y' else 0.0,
             mag if direction == 'z' else 0.0,
         ])
-        return self._local_axes() @ local
+        return self.submembers[1].axes @ local
 
     def add_distributed_load(
         self, Mag1: float, Mag2: float, direction: str, loc1: float,
