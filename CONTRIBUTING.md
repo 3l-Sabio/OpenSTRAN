@@ -11,16 +11,12 @@ All contributions are welcome and done on a voluntary basis. If you are interest
 
 ### Using the devcontainer
 
-Open the repository in VS Code and choose **Reopen in Container**. The
-`.devcontainer/post-create.sh` script runs automatically and will:
+Open the repository in VS Code and choose **Reopen in Container**. The container has Python 3.15. When it is created, it makes a new virtual environment at `.venv/` and installs OpenSTRAN in editable mode along with its development dependencies.
 
-1. Upgrade `pip`.
-2. Create a virtual environment at `.venv/`.
-3. Install OpenSTRAN in editable mode along with its development dependencies.
-4. Register the virtual environment so it is active in every new terminal.
-
-When it finishes, `pytest` works with no further setup.
-
+When it finishes, open a new terminal and run `pytest`. If `(.venv)` is not shown in the prompt, run:
+```bash
+ source .venv/bin/activate
+```
 ### Manual setup
 
 ```bash

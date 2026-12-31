@@ -1,0 +1,26 @@
+{
+	"name": "OpenSTRAN development environment",
+	"image": "mcr.microsoft.com/devcontainers/python:3.15",
+	"postCreateCommand": "python3 -m venv --clear .venv && .venv/bin/pip install -r requirements-dev.txt",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-python.autopep8",
+				"esbenp.prettier-vscode",
+				"ms-python.python",
+				"ms-python.vscode-pylance",
+				"ms-python.debugpy",
+				"ms-python.vscode-python-envs",
+				"ms-azuretools.vscode-containers"
+			],
+			"settings": {
+				"python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python",
+				"python.testing.pytestEnabled": true,
+				"python.testing.unittestEnabled": false,
+				"python.testing.pytestArgs": [
+					"tests"
+				]
+			}
+		}
+	}
+}

@@ -51,7 +51,7 @@ What is measured
 * **Solver**: the part of the solve spent in ``model.solver.solve``, with its share of the solve in brackets. This is assembling the stiffness matrix, checking that the structure is stable, solving for displacements, recovering reactions and member forces, and collecting them into the results, which includes finding the maximum member forces. The rest of the solve is meshing the members.
 * **Peak memory**: the most memory the process used by the time the model was built and solved, including Python and the libraries it imported, measured in a separate process for each model.
 
-Times are the best of several rounds, on one BLAS thread. Garbage collection is turned off while a build is timed, and the model of the previous round is collected before each timed solve. Before a model is timed it is solved once and checked for the right answers: the vertical reactions must sum to the applied gravity load, and the maximum deflection and moment must match expected values. For the beam these are the closed-form values; for the frames they are the values the dense solver gave at commit dec90cb.
+Times are the best of several rounds, on one BLAS thread. Garbage collection is turned off while a build is timed, and the model of the previous round is collected before each timed solve. Before a model is timed it is solved once and checked for the right answers: the vertical reactions must sum to the applied gravity load, and the maximum deflection and moment must match expected values. For the beam these are the closed-form values; for the frames they are the values the dense solver gave at commit 4255855.
 
 Baseline results
 ----------------
@@ -59,7 +59,7 @@ Baseline results
 These figures are from one machine, with the sparse stiffness matrix and sparse factorization. They are a reference for before and after comparisons, not a statement of how fast OpenSTRAN is in general. The list and the table are the output of ``report.py``, whose library commit is the last commit that changed ``src/``.
 
 * **Run on**: 2026-12-20
-* **Library commit**: 596ab9e
+* **Library commit**: 415cc69
 * **Python**: 3.15.2, numpy 2.5.5, scipy 1.18.1
 * **CPU**: Intel(R) Core(TM) i5-8400 CPU @ 2.80GHz, 6 logical CPUs, 1 BLAS thread
 * **System**: Linux 6.18.33.1-microsoft-standard-WSL2
