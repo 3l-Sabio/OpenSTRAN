@@ -133,6 +133,42 @@ def test_point_load_in_a_local_direction():
         pytest.approx((0.0, 0.0), abs=1e-9)
 
 
+@pytest.mark.parametrize("load", ["point", "distributed"])
+@pytest.mark.parametrize("end, direction, axis", [
+    ((72.0, 96.0, 0.0), 'y', (-0.8, 0.6, 0.0)),   # inclined in XY
+    ((72.0, 96.0, 0.0), 'z', (0.0, 0.0, 1.0)),
+    ((0.0, L, 0.0), 'y', (-1.0, 0.0, 0.0)),       # vertical
+    ((0.0, L, 0.0), 'z', (0.0, 0.0, 1.0)),
+    ((0.0, 0.0, L), 'y', (0.0, 1.0, 0.0)),        # along Z
+    ((0.0, 0.0, L), 'z', (-1.0, 0.0, 0.0)),
+])
+def test_a_load_in_a_local_direction_acts_along_that_axis(
+        end: tuple[float, float, float], direction: str,
+        axis: tuple[float, float, float], load: str):
+    # ``axis`` is the local direction in global X, Y, Z. The two moments of
+    # inertia differ, so bending about the wrong axis fails.
+    Iyy = 20.0
+    model = Model()
+    base = model.nodes.add_node(0, 0, 0)
+    tip = model.nodes.add_node(*end)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    member = model.members.add_member(base, tip, E=E, Ixx=I, Iyy=Iyy, mesh=4)
+    EI = E*(I if direction == 'y' else Iyy)
+    if load == "point":
+        member.add_point_load(P, direction, 100)
+        deflection = P*L**3/(3*EI)
+    else:
+        member.add_distributed_load(P/L, P/L, direction, 0, 100)
+        deflection = P*L**3/(8*EI)   # wL^4/8EI
+
+    results = model.solve()
+    r, d = results.node(base), results.node(tip)
+    assert [r.Rx, r.Ry, r.Rz] == pytest.approx(
+        [-P*a for a in axis], abs=1e-9)
+    assert [d.Ux, d.Uy, d.Uz] == pytest.approx(
+        [deflection*a for a in axis], abs=1e-9)
+
+
 def test_an_unknown_load_direction_raises_before_creating_nodes():
     model = Model()
     base = model.nodes.add_node(0, 0, 0)
