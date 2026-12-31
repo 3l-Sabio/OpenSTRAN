@@ -39,6 +39,13 @@ def test_an_unknown_shape_label_raises_naming_close_ones():
         Shape("W12X15")
 
 
+@pytest.mark.parametrize("label", ["HSS6X4X1/16", "HSS 6X4X3/16"])
+def test_an_unknown_label_with_no_similar_size_names_the_closest_text(
+        label: str):
+    with pytest.raises(ValueError, match=r"Did you mean .*HSS6X4X3/16"):
+        Shape(label)
+
+
 def test_a_shape_label_that_is_not_a_string_raises():
     with pytest.raises(TypeError, match="shape label"):
         Shape(14)   # type: ignore[arg-type]
@@ -63,6 +70,17 @@ def test_a_shape_label_given_as_a_string_raises():
     with pytest.raises(TypeError, match=r"Shape\('W14X22'\)"):
         model.members.add_member(
             a, b, shape="W14X22")  # type: ignore[arg-type]
+    assert model.members.count == 0
+
+
+def test_a_shape_that_is_not_a_shape_raises():
+    model = Model()
+    a = model.nodes.add_node(0, 0, 0)
+    b = model.nodes.add_node(L, 0, 0)
+
+    with pytest.raises(TypeError, match="must be a Shape or None"):
+        model.members.add_member(
+            a, b, shape={"A": 10.0})  # type: ignore[arg-type]
     assert model.members.count == 0
 
 
@@ -298,6 +316,26 @@ def test_a_load_magnitude_that_is_not_a_finite_number_raises_when_added(
     assert len(model.loads) == 0
 
 
+@pytest.mark.parametrize("kind", ["location", "start", "end"])
+def test_a_load_location_that_is_not_a_number_raises(kind: str):
+    model = Model()
+    a = model.nodes.add_node(0, 0, 0)
+    b = model.nodes.add_node(L, 0, 0)
+    member = model.members.add_member(a, b, mesh=4)
+
+    with pytest.raises(TypeError, match=f"The {kind} of a .* load"):
+        if kind == "location":
+            member.add_point_load(-1.0, 'Y', '50')  # type: ignore[arg-type]
+        elif kind == "start":
+            member.add_distributed_load(
+                -1.0, -1.0, 'Y', '25', 75)  # type: ignore[arg-type]
+        else:
+            member.add_distributed_load(
+                -1.0, -1.0, 'Y', 25, '75')  # type: ignore[arg-type]
+    assert model.nodes.count == 2
+    assert len(model.loads) == 0
+
+
 def test_a_coordinate_that_is_not_a_number_raises():
     model = Model()
 
@@ -359,6 +397,12 @@ def test_second_order_given_as_another_number_raises():
 
     with pytest.raises(TypeError, match="second_order"):
         model.solve(second_order=2)   # type: ignore[arg-type]
+
+
+def test_the_database_lists_its_section_types():
+    assert set(QuerySteelDb().get_aisc_manual_types()) == {
+        'W', 'M', 'S', 'HP', 'C', 'MC', 'L', 'WT', 'MT', 'ST', '2L', 'HSS',
+        'PIPE'}
 
 
 def test_a_query_that_finds_no_shapes_returns_nothing():
