@@ -37,7 +37,7 @@ class Case:
     The expected deflection and moment are checked after every solve
     benchmark. The beam's are the closed-form values ``5wL^4/384EI`` and
     ``wL^2/8``. The frames have no closed form, so theirs are the values the
-    dense solver gave at commit dec90cb.
+    dense solver gave at commit 4255855.
     """
     name: str
     description: str
