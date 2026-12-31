@@ -154,6 +154,40 @@ def test_maxima_need_no_extra_call():
     assert results.axial_max == pytest.approx(0.0, abs=1e-12)
 
 
+def test_torsion_and_minor_axis_maxima():
+    T = 40.0
+    model = Model()
+    base = model.nodes.add_node(0, 0, 0)
+    tip = model.nodes.add_node(L, 0, 0)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    model.members.add_member(base, tip, E=E, Ixx=I, Iyy=I, mesh=MESH)
+    tip.add_load(-T, 'moment', 'X')
+    tip.add_load(P, 'force', 'Z')
+
+    results = model.solve()
+    assert results.torque_max == pytest.approx(T)
+    assert results.Rmx_max == pytest.approx(T)
+    assert results.Rmy_max == pytest.approx(P*L)
+
+
+@pytest.mark.parametrize("mesh", [1, 3])
+@pytest.mark.parametrize("direction", ['Y', 'Z'])
+def test_the_largest_shear_where_the_load_changes_sign(
+        direction: str, mesh: int):
+    w = 0.1   # kip/in
+    model = Model()
+    base = model.nodes.add_node(0, 0, 0)
+    tip = model.nodes.add_node(L, 0, 0)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    member = model.members.add_member(
+        base, tip, E=E, Ixx=I, Iyy=I, mesh=mesh)
+    member.add_distributed_load(-w, w, direction, 0, 100)
+
+    results = model.solve()
+    largest = results.Vy_max if direction == 'Y' else results.Vz_max
+    assert largest == pytest.approx(w*L/4)
+
+
 def test_end_forces_of_every_submember():
     # Tip loads that give all six end force components: tension N, shear P
     # along Y, shear Q along Z and a torque T about X.
