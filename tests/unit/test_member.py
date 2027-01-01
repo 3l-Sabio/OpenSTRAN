@@ -61,6 +61,25 @@ def test_a_slightly_leaning_column_bends_as_a_plumb_one(
         P*L**3/(3*E*I), rel=1e-3)
 
 
+@pytest.mark.parametrize("base_z, top_z, height", [
+    (0, 1.44, 144),
+    (120, 121.44, 144),
+    (600, 601.44, 144),
+    (33.333333, 34.666667, 133.333333)])
+def test_a_column_leaning_exactly_1_percent_bends_as_a_plumb_one(
+        base_z: float, top_z: float, height: float):
+    # The rounding of the coordinates used to decide which axis it bent about.
+    model = Model()
+    base = model.nodes.add_node(0, 0, base_z)
+    top = model.nodes.add_node(0, height, top_z)
+    base.restraint = [1, 1, 1, 1, 1, 1]
+    model.members.add_member(base, top, E=E, Ixx=I, Iyy=I/10)
+    top.add_load(P, 'force', 'X')
+
+    assert model.solve().node(top).Ux == pytest.approx(
+        P*height**3/(3*E*I), rel=1e-3)
+
+
 def test_a_column_past_the_lean_limit_has_the_same_axes_at_every_mesh():
     # 1.1% of its height toward Z: local y follows the lean, so a load along
     # X bends it about the weak axis.

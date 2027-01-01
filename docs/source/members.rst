@@ -136,8 +136,8 @@ Local loads, end releases and member forces refer to the member's local axes:
 * **z** completes the right-handed set.
 
 For a column, y points along global -X instead. A member is a column if it
-leans less than 1% of its height, so a column slightly out of plumb has the
-same axes as a plumb one.
+leans 1% of its height or less, so a column slightly out of plumb has the same
+axes as a plumb one.
 
 ``rotation`` turns the section about x, in degrees. A positive rotation turns
 y toward z.

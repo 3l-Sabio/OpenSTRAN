@@ -26,8 +26,9 @@ NODE_SNAP_TOLERANCE: float = 1.2e-5  # in
 COLLINEAR_TOLERANCE: float = 1.44e-4  # in^2
 
 # A member that leans from global Y by less than this fraction of its height
-# has the local axes of a vertical one.
-COLUMN_LEAN: float = 0.01
+# has the local axes of a vertical one. Just above 1%, so that rounding cannot
+# decide the axes of a member that leans exactly 1:100.
+COLUMN_LEAN: float = 0.01001
 
 # A load placed within this fraction of a member's length of a node on the
 # member is moved to that node, and the mesh leaves out its own nodes that
