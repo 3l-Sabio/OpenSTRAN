@@ -28,11 +28,12 @@ Adding Members
    shape = Shape("W12X14")  # Standard steel section
    M1 = members.add_member(N1, N2, shape=shape)
 
-``add_member`` raises a ``ValueError`` if a section property is not a
-positive number, ``mesh`` is less than 1, a release is not six 0s and 1s,
-the bracing is not one of its names or increasing locations between the
-member's ends, or both ends are the same node or a node of another model;
-nothing is added. ``shape`` takes a ``Shape``, not a string of the AISC manual label.
+``add_member`` raises a ``ValueError`` if a section property is not a positive
+number, ``mesh`` is less than 1, a release is not six 0s and 1s, the bracing is
+not one of its names or increasing locations between the member's ends,
+``rotation`` is not finite, or both ends are the same node or a node of another
+model; nothing is added. ``shape`` takes a ``Shape``, not a string of the AISC
+manual label.
 
 Shapes
 ^^^^^^
@@ -123,6 +124,44 @@ Custom Properties
 When no shape is specified, the properties of a W12X14 are used for any
 property not given: E = 29000 ksi, G = 12000 ksi, A = 4.16 in², Ixx = 88.6
 in⁴, Iyy = 2.36 in⁴ and J = 0.0704 in⁴.
+
+Local Axes
+----------
+
+Local loads, end releases and member forces refer to the member's local axes:
+
+* **x** runs from the start node to the end node.
+* **y** is the direction in which the strong axis (``Ixx``) resists loads. It
+  points as close to global Y as possible.
+* **z** completes the right-handed set.
+
+For a column, y points along global -X instead. A member is a column if it
+leans less than 1% of its height, so a column slightly out of plumb has the
+same axes as a plumb one.
+
+``rotation`` turns the section about x, in degrees. A positive rotation turns
+y toward z.
+
+.. testsetup:: axes
+
+   model = Model()
+   N1 = model.nodes.add_node(0, 0, 0)
+   N2 = model.nodes.add_node(0, 120, 0)
+   N1.restraint = [1, 1, 1, 1, 1, 1]
+
+.. testcode:: axes
+
+   # A column whose strong axis resists loads along global Z
+   M1 = model.members.add_member(N1, N2, shape=Shape("W12X14"), rotation=90)
+
+   N2.add_load(1.0, 'force', 'X')
+   N2.add_load(1.0, 'force', 'Z')
+   top = model.solve().node(N2)
+   print(f"Ux = {top.Ux:.3f} in, Uz = {top.Uz:.3f} in")
+
+.. testoutput:: axes
+
+   Ux = 8.416 in, Uz = 0.224 in
 
 End Releases
 ------------

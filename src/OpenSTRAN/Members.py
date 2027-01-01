@@ -4,7 +4,7 @@ from .Member import Member
 from .Nodes import Nodes
 from .Node import Node
 from .Database.Shape import Shape
-from .Validation import flags, member_bracing, positive, whole
+from .Validation import flags, member_bracing, number, positive, whole
 
 from dataclasses import dataclass, field, asdict
 import math
@@ -48,6 +48,7 @@ class Members():
         mesh: int = 50,
         bracing: str | Sequence[float] = "continuous",
         shape: Shape | None = None,
+        rotation: float = 0.0,
     ) -> Member:
         """Add a member to the model.
 
@@ -75,6 +76,9 @@ class Members():
                 inches. Defaults to "continuous".
             shape (Shape | None, optional): Shape class with section
                 properties. Defaults to None.
+            rotation (float, optional): Rotation of the section about local x,
+                in degrees; positive turns local y toward local z. Defaults
+                to 0.
 
         Returns:
             Member: The created Member instance.
@@ -85,8 +89,9 @@ class Members():
             ValueError: If a node is not part of this model or both ends are
                 the same node, a section property is not a finite number
                 greater than zero, mesh is less than 1, a release is not six
-                0s and 1s, or bracing is not one of the names above or
-                increasing locations between the member's ends.
+                0s and 1s, bracing is not one of the names above or
+                increasing locations between the member's ends, or rotation
+                is not finite.
 
         Example:
 
@@ -137,6 +142,7 @@ class Members():
         Ixx, Iyy = positive(Ixx, "Ixx"), positive(Iyy, "Iyy")
         J = positive(J, "J")
         mesh = whole(mesh, "mesh", 1)
+        rotation = number(rotation, "rotation")
         c_i, c_j = node_i.coordinates, node_j.coordinates
         bracing = member_bracing(bracing, math.dist(
             (c_i.x, c_i.y, c_i.z), (c_j.x, c_j.y, c_j.z)))
@@ -156,7 +162,8 @@ class Members():
             J,
             mesh,
             bracing,
-            shape
+            shape,
+            rotation
         )
 
         self.members[self.count] = member

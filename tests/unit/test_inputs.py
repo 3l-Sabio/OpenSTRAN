@@ -123,6 +123,24 @@ def test_a_mesh_that_is_not_a_whole_number_of_at_least_one_raises(
     assert model.members.count == 0
 
 
+@pytest.mark.parametrize("rotation, error", [
+    (math.nan, ValueError),
+    (math.inf, ValueError),
+    ("90", TypeError),
+    (None, TypeError),
+])
+def test_a_rotation_that_is_not_a_finite_number_raises(
+        rotation: object, error: type[Exception]):
+    model = Model()
+    a = model.nodes.add_node(0, 0, 0)
+    b = model.nodes.add_node(L, 0, 0)
+
+    with pytest.raises(error, match="rotation"):
+        model.members.add_member(
+            a, b, rotation=rotation)  # type: ignore[arg-type]
+    assert model.members.count == 0
+
+
 @pytest.mark.parametrize("release, error", [
     ([1, 1, 1, 1, 1], ValueError),
     ([0, 0, 0, 0, 2, 0], ValueError),
