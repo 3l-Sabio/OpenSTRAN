@@ -249,6 +249,28 @@ class TestExample5_4_SpaceTruss:
         np.testing.assert_allclose(moments, 0, atol=1e-9 * 1000 * 10000)
 
 
+# Example 5.5: Direction Cosines of an Oblique Member (pp. 106-107)
+#
+# A member from the origin to (10, 5, 3), with y vertical. Its local y axis is
+# turned 30 degrees about the member from the vertical plane through it.
+def test_example_5_5_direction_cosines_of_an_oblique_member():
+    model = Model()
+    o = model.nodes.add_node(0, 0, 0)
+    a = model.nodes.add_node(10, 5, 3)
+    o.restraint = [1, 1, 1, 1, 1, 1]
+    member = model.members.add_member(o, a, mesh=1, rotation=30)
+    model.solve()
+
+    # The book rounds each factor of the matrix to four decimals, which puts
+    # its product up to 7e-5 from the exact values.
+    np.testing.assert_allclose(
+        member.submembers[1].rotation_matrix[:3, :3].T,
+        [[0.8638, 0.4319, 0.2591],
+         [-0.5019, 0.7811, 0.3714],
+         [-0.0420, -0.4510, 0.8915]],
+        rtol=0, atol=1e-4)
+
+
 # Example 5.7 (pp. 115-116): displacements and reactions of a two-member
 # rigid frame under a joint load and a uniform load.
 #

@@ -64,6 +64,7 @@ class Member():
             'continuous', 'quarter', 'third', 'midspan', or a list of bracing
             locations along the span in inches.
         shape (str | Shape | None): Cross-sectional shape identifier.
+        rotation (float): Rotation of the section about local x, in degrees.
         length (float): Calculated length of the member in inches.
         count (int): Counter for submember creation.
         submembers (dict[int, SubMember]): Dictionary of submembers indexed by
@@ -83,6 +84,7 @@ class Member():
     mesh: int
     bracing: str | list[float]
     shape: Shape | None
+    rotation: float
     length: float = field(init=False)
     count: int = 0
     submembers: dict[int, SubMember] = field(
@@ -231,7 +233,7 @@ class Member():
         The columns are the member's local x, y and z unit vectors in global
         coordinates. Local x runs from node i to node j. Local y is as close
         as possible to global Y or, for a column (see ``COLUMN_LEAN``), to
-        global -X.
+        global -X. ``rotation`` then turns y and z about x.
 
         Returns:
             np.ndarray: A 3x3 rotation matrix.
@@ -242,7 +244,10 @@ class Member():
         up = np.array([-1.0, 0.0, 0.0] if column else [0.0, 1.0, 0.0])
         y: np.ndarray = up - np.dot(up, v)*v
         y /= float(np.linalg.norm(y))
-        return np.array([v, y, np.cross(v, y)]).T
+        z = np.cross(v, y)
+        angle = np.radians(self.rotation)
+        c, s = np.cos(angle), np.sin(angle)
+        return np.array([v, c*y + s*z, c*z - s*y]).T
 
     def add_node(self, location: float) -> Node:
         """Add a node at a location along the member, or return the node
