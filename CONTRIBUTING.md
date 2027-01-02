@@ -4,23 +4,19 @@ All contributions are welcome and done on a voluntary basis. If you are interest
 
 ## Requirements
 
-* Python 3.14 or higher
+* Python 3.15 or higher
 * Docker
 
 ## Getting set up
 
 ### Using the devcontainer
 
-Open the repository in VS Code and choose **Reopen in Container**. The
-`.devcontainer/post-create.sh` script runs automatically and will:
+Open the repository in VS Code and choose **Reopen in Container**. The container has Python 3.15. When it is created, it makes a new virtual environment at `.venv/` and installs OpenSTRAN in editable mode along with its development dependencies.
 
-1. Upgrade `pip`.
-2. Create a virtual environment at `.venv/`.
-3. Install OpenSTRAN in editable mode along with its development dependencies.
-4. Register the virtual environment so it is active in every new terminal.
-
-When it finishes, `pytest` works with no further setup.
-
+When it finishes, open a new terminal and run `pytest`. If `(.venv)` is not shown in the prompt, run:
+```bash
+ source .venv/bin/activate
+```
 ### Manual setup
 
 ```bash
@@ -35,7 +31,7 @@ python -m pip install -r requirements-dev.txt
 | File | Installs | Use it when |
 | --- | --- | --- |
 | `requirements.txt` | OpenSTRAN + numpy + scipy | You just want to *run* OpenSTRAN |
-| `requirements-dev.txt` | The above (editable) + pytest | You want to *develop* OpenSTRAN |
+| `requirements-dev.txt` | The above (editable) + pytest + pytest-benchmark + pytest-cov + the code checks | You want to *develop* OpenSTRAN |
 
 ### Adding a dependency
 
@@ -44,7 +40,7 @@ Add it to the right place in `pyproject.toml`:
 | The dependency is: | Goes in |
 | --- | --- |
 | Needed at runtime | `[project.dependencies]` |
-| Needed only to run tests | `[project.optional-dependencies]` -> `dev` |
+| Needed only to test or check the code | `[project.optional-dependencies]` -> `dev` |
 | Needed only to build docs | `[project.optional-dependencies]` -> `docs` |
 
 ## Running tests
@@ -55,10 +51,37 @@ pytest
 
 The test suite configuration file is located  in `[tool.pytest.ini_options]` in `pyproject.toml`. The suite is parametrized and validates solver output against over 1,900 closed-form solutions, so it takes a little while to run.
 
-The same command runs in CI on every push and pull request via
+The same tests run in CI on every push and pull request via
 `.github/workflows/tests.yml`.
 
+`pytest --cov` also lists the lines and branches of `src/` that the tests never run. CI shows the same table on the summary page of each run. There is no minimum to reach.
+
 <b>Ensure all tests pass before opening a pull request.</b>
+
+## Checking the code
+
+```bash
+ruff check                                                    # likely bugs, long lines
+autopep8 --diff --exit-code --recursive src tests benchmarks  # PEP 8 formatting
+pyright                                                       # types in src/
+```
+
+The same commands run in the `lint` job in CI, which must pass. To fix the formatting, replace `--diff --exit-code` with `--in-place`. Lines are limited to 79 columns; autopep8 does not wrap docstrings and comments. Ruff and Pyright are configured in `pyproject.toml`. Pylance, the type checker in VS Code, is built on Pyright and reads the same settings.
+
+## Running benchmarks
+
+```bash
+pytest benchmarks
+```
+
+The benchmarks in `benchmarks/` time building and solving a range of models. They are not part of the normal test run. CI runs them with `--benchmark-disable`, which solves each model once and checks its answers without timing it, so a change that breaks them fails CI. If a change is meant to affect speed or memory, save a run before the change and compare against it afterwards:
+
+```bash
+pytest benchmarks --benchmark-save=baseline
+pytest benchmarks --benchmark-compare=0001 --benchmark-group-by=fullname
+```
+
+Saved runs go to `.benchmarks/`, which is not committed, so `0001` is the first run saved on your own machine. Include the before and after figures in the pull request description. The Performance page of the documentation describes the models and what is measured.
 
 ## Branching
 
@@ -129,6 +152,7 @@ Because OpenSTRAN is a solver, a bug report is only actionable when it includes 
 ```bash
 pip install -e ".[docs]"
 cd docs && make html
+make doctest  # runs every example on the pages and in the docstrings
 ```
 
 Output is located in `docs/build/html`.

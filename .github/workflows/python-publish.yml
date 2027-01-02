@@ -20,9 +20,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
 
@@ -31,8 +33,16 @@ jobs:
           python -m pip install build
           python -m build
 
+      # PyPI rejects a version that it already has.
+      - name: Check that the built version is the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          ls dist
+          test -f "dist/openstran-$TAG.tar.gz"
+
       - name: Upload distributions
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-dists
           path: dist/
@@ -58,7 +68,7 @@ jobs:
 
     steps:
       - name: Retrieve release distributions
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-dists
           path: dist/

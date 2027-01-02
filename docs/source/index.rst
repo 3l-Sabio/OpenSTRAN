@@ -10,9 +10,19 @@ OpenSTRAN - Open Source Structural Analysis with Python
 
 .. toctree::
    :maxdepth: 2
-   :caption: Contents:
+   :caption: User guide
 
    introduction
    installation
    examples
-   modules
+   model
+   nodes
+   members
+   shape
+   performance
+
+.. toctree::
+   :maxdepth: 2
+   :caption: API reference
+
+   api

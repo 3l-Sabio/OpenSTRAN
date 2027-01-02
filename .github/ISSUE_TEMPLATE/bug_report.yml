@@ -14,7 +14,7 @@ body:
     attributes:
       label: OpenSTRAN version
       description: "Output of: pip show OpenSTRAN"
-      placeholder: "0.0.5"
+      placeholder: "0.1.0"
     validations:
       required: true
 
@@ -23,7 +23,7 @@ body:
     attributes:
       label: Python version
       description: "Output of: python --version"
-      placeholder: "3.14.7"
+      placeholder: "3.15.2"
     validations:
       required: true
 
@@ -36,11 +36,11 @@ body:
         Adapt quickstart_example.py if that is a convenient starting point.
       render: python
       placeholder: |
-        from OpenSTRAN.Model import Model
+        from OpenSTRAN import Model
 
         model = Model()
         N1 = model.nodes.add_node(0, 0, 0)
-        N2 = model.nodes.add_node(10, 0, 0)
+        N2 = model.nodes.add_node(120, 0, 0)
         ...
         model.solve()
     validations:

@@ -9,12 +9,17 @@ build:
   os: ubuntu-24.04
   tools:
     python: "3.14"
+  jobs:
+    # Read the Docs has no Python 3.15 yet.
+    create_environment:
+      - python -m pip install uv
+      - python -m uv venv --seed --python 3.15 "$READTHEDOCS_VIRTUALENV_PATH"
 
 # Build documentation in the "docs/" directory with Sphinx
 sphinx:
   configuration: docs/source/conf.py
   builder: html
-  fail_on_warning: false
+  fail_on_warning: true
 
 # Build PDF documentation
 formats:
