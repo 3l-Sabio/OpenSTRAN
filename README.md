@@ -9,7 +9,7 @@
 
 Open-Source Structural Analysis with Python
 
-* Version 0.0.5 - Alpha Release
+* Alpha release
 
 ## Installation
 ```

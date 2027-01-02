@@ -33,6 +33,14 @@ jobs:
           python -m pip install build
           python -m build
 
+      # PyPI rejects a version that it already has.
+      - name: Check that the built version is the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          ls dist
+          test -f "dist/openstran-$TAG.tar.gz"
+
       - name: Upload distributions
         uses: actions/upload-artifact@v7
         with:

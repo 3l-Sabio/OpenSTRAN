@@ -474,6 +474,8 @@ Limitations
 * Second-order results near a release are approximate with a coarse mesh
   when the member is released at one end only or carries a distributed
   load (see the known issue above)
+* After a solve, changes to a member's properties and nodes added along a
+  member are ignored: build a new model instead
 * Neglects shear and torsional deformations
 * No unit conversion; inputs are in inches and kips
 
