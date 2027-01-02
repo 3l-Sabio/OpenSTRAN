@@ -111,7 +111,10 @@ class QuerySteelDb():
         """
         # For label/type queries, return the label/type mapped to itself (no
         # separate unit needed)
-        if query in ['get_aisc_manual_labels', 'get_aisc_manual_types']:
+        if query in [
+                'get_aisc_manual_labels',
+                'get_aisc_manual_types',
+                'get_shapes']:
             return {record[0]: [record[0], record[0]] for record in records}
         # For property queries, return each property with its corresponding
         # value and unit
@@ -251,7 +254,7 @@ class QuerySteelDb():
         # wildcards allows partial string matching (e.g., '%12%' matches any
         # label containing '12')
         query = (
-            "SELECT AIC_Manual_Label FROM {Table} WHERE Type = ? "
+            "SELECT AISC_Manual_Label FROM {Table} WHERE Type = ? "
             "AND AISC_Manual_Label LIKE ?").format(Table=self.table)
         self.cursor.execute(query, (shape_type, '%'+shape_substring+'%'))
         records = self.cursor.fetchall()
