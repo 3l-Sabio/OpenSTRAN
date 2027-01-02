@@ -16,7 +16,7 @@ dependencies = [
     "numpy>=2.5.2",
 ]
 license = "MIT"
-license-files = ["LICEN[CS]E.*"]
+license-files = ["LICEN[CS]E*"]
 keywords = ["Structural Engineering", "Structural Analysis"]
 classifiers = [
     "Development Status :: 3 - Alpha",

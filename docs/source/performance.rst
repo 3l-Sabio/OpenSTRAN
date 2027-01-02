@@ -13,7 +13,7 @@ The benchmarks use `pytest-benchmark <https://pytest-benchmark.readthedocs.io/>`
    pip install -r requirements-dev.txt
    pytest benchmarks
 
-A run takes about a minute. To keep a run for later comparison, save it:
+A run takes about 10 seconds. To keep a run for later comparison, save it:
 
 .. code-block:: bash
 
@@ -58,8 +58,8 @@ Baseline results
 
 These figures are from one machine, with the sparse stiffness matrix and sparse factorization. They are a reference for before and after comparisons, not a statement of how fast OpenSTRAN is in general. The list and the table are the output of ``report.py``, whose library commit is the last commit that changed ``src/``.
 
-* **Run on**: 2026-12-20
-* **Library commit**: 415cc69
+* **Run on**: 2027-01-02
+* **Library commit**: 41399d9
 * **Python**: 3.15.2, numpy 2.5.5, scipy 1.18.1
 * **CPU**: Intel(R) Core(TM) i5-8400 CPU @ 2.80GHz, 6 logical CPUs, 1 BLAS thread
 * **System**: Linux 6.18.33.1-microsoft-standard-WSL2
@@ -77,39 +77,39 @@ These figures are from one machine, with the sparse stiffness matrix and sparse 
    * - Simply supported beam, mesh 50
      - 51
      - 298
-     - 0.165
-     - 10.0
-     - 4.8 (48%)
-     - 66
+     - 0.171
+     - 8.0
+     - 5.0 (62%)
+     - 76
    * - Portal frame, mesh 50
      - 151
      - 447
-     - 0.223
-     - 24.7
-     - 8.7 (35%)
-     - 67
+     - 0.226
+     - 18.3
+     - 9.2 (50%)
+     - 77
    * - 2D frame, 3 bays x 3 stories, mesh 50
      - 1,045
      - 3,123
      - 1.4
-     - 170
-     - 59.5 (35%)
-     - 81
+     - 130
+     - 64.3 (50%)
+     - 92
    * - 2D frame, 10 bays x 10 stories, mesh 4
      - 751
      - 2,220
      - 15.4
-     - 174
-     - 52.1 (30%)
-     - 78
+     - 146
+     - 53.9 (37%)
+     - 89
    * - 3D frame, 2 x 2 bays x 2 stories, mesh 10
      - 405
      - 2,376
-     - 3.4
-     - 80.5
-     - 30.0 (37%)
-     - 72
+     - 3.5
+     - 63.8
+     - 30.8 (48%)
+     - 83
 
-Starting Python and importing OpenSTRAN, numpy and scipy takes about 61 MB.
+Starting Python and importing OpenSTRAN, numpy and scipy takes about 68 MB.
 
-The full test suite (12,154 tests, of which 48 are skipped) ran in 36 seconds on the same machine.
+The full test suite (12,214 tests, of which 48 are skipped) ran in 32 seconds on the same machine.

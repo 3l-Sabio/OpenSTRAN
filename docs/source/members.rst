@@ -296,12 +296,14 @@ of an analysis, with the member's bracing:
 
    Cb coefficient: 1.299
 
-Known issue: Cb is computed from moments interpolated linearly between mesh
-nodes. It is wrong when a quarter point of an unbraced span falls on a mesh
-node, and it raises an ``IndexError`` for a member whose start node has the
-larger coordinates, for ``bracing=[]``, or for a member shorter than 18 in
-with the default ``'continuous'`` bracing. A member with no major-axis
-moment gives ``nan``, with a ``RuntimeWarning``.
+Known issue: Cb can be too high, which overstates the buckling strength,
+because every unbraced span uses the largest moment of the whole member. Cb is
+also computed from moments interpolated linearly between mesh nodes. It is
+wrong when a quarter point of an unbraced span falls on a mesh node, and it
+raises an ``IndexError`` for a member whose start node has the larger
+coordinates, for ``bracing=[]``, or for a member shorter than 18 in with the
+default ``'continuous'`` bracing. A member with no major-axis moment gives
+``nan``, with a ``RuntimeWarning``.
 
 Member Loads
 ------------

@@ -14,7 +14,7 @@ body:
     attributes:
       label: OpenSTRAN version
       description: "Output of: pip show OpenSTRAN"
-      placeholder: "0.0.5"
+      placeholder: "0.1.0"
     validations:
       required: true
 
@@ -40,7 +40,7 @@ body:
 
         model = Model()
         N1 = model.nodes.add_node(0, 0, 0)
-        N2 = model.nodes.add_node(10, 0, 0)
+        N2 = model.nodes.add_node(120, 0, 0)
         ...
         model.solve()
     validations:
