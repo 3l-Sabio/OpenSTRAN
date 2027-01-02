@@ -426,3 +426,17 @@ def test_the_database_lists_its_section_types():
 def test_a_query_that_finds_no_shapes_returns_nothing():
     # Only the lookup of one shape reports 'No Records Found'.
     assert QuerySteelDb().get_aisc_manual_labels('Q') == {}
+
+
+def test_get_shapes_filters_by_type_and_substring():
+    shapes = QuerySteelDb().get_shapes('W', '12X1')
+
+    assert set(shapes) == {
+        'W12X14', 'W12X16', 'W12X19', 'W12X106', 'W12X120',
+        'W12X136', 'W12X152', 'W12X170', 'W12X190'}
+    assert all(value == [label, label] for label, value in shapes.items())
+
+
+def test_get_shapes_returns_nothing_when_no_shapes_match():
+    assert QuerySteelDb().get_shapes('Q', '12X1') == {}
+    assert QuerySteelDb().get_shapes('W', 'NONEXISTENT') == {}
