@@ -13,8 +13,9 @@ The reference units match the shape database:
 
 Load locations along a member are given as a percentage of its length.
 
-The constants below, except ``LOAD_SNAP_FRACTION``, are the only values in
-the library that depend on the unit of length. They are sized for inches.
+The constants below, except ``COLUMN_LEAN`` and ``LOAD_SNAP_FRACTION``, are the
+only values in the library that depend on the unit of length. They are sized
+for inches.
 """
 
 # Nodes closer together than this, along every axis, are the same node.
@@ -24,9 +25,9 @@ NODE_SNAP_TOLERANCE: float = 1.2e-5  # in
 # the vector to the node is smaller than this. The cross product is an area.
 COLLINEAR_TOLERANCE: float = 1.44e-4  # in^2
 
-# A member whose ends are closer together than this in both global X and
-# global Z is treated as vertical.
-VERTICAL_TOLERANCE: float = 0.012  # in
+# A member that leans from global Y by less than this fraction of its height
+# has the local axes of a vertical one.
+COLUMN_LEAN: float = 0.01
 
 # A load placed within this fraction of a member's length of a node on the
 # member is moved to that node, and the mesh leaves out its own nodes that
